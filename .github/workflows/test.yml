@@ -1,0 +1,17 @@
+# 푸시·PR 마다 로직 단위 테스트 실행 (Tests/RunLogicTests.swift, XCTest)
+# 프로젝트 파일은 저장소에 없어서 XcodeGen 으로 만든 뒤 iPhone 시뮬레이터에서 돌림 (서명 없이)
+name: 테스트
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: 시뮬레이터에서 테스트
+        run: |
+          DEST=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project RunStandby.xcodeproj -scheme RunStandby -destination "id=$DEST" CODE_SIGNING_ALLOWED=NO

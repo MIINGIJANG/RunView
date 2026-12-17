@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>러닝 스탠바이 위젯 미리보기</title>
+<meta name="claude:search" content="아이폰 스탠바이 가로 화면에 뜨는 러닝 위젯 두 개를 더미 데이터로 재현한 미리보기. 러닝 전 누적 거리와 아침 날씨, 러닝 후 오늘 기록, 어두운 곳의 빨간 야간 모드를 버튼으로 바꿔 볼 수 있어요. 검은 휴대폰 화면 안에 큰 숫자 위젯이 좌우로 놓인 모습이에요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용한 밤 침대 옆, 충전 중인 폰 하나
+   IDEA: 스탠바이 화면 그 자체 — 검은 유리 위 큰 숫자
+   PICTURE: 가로로 눕힌 아이폰, 안에 위젯 두 개 (SwiftUI와 같은 배치·크기 비율)
+   COLOUR and TYPE: 검정 바탕, 흰 숫자, 러닝 초록 포인트, 밤엔 #FF3B30 빨강 / 둥근 숫자(Nunito) + Noto Sans KR
+   LAYOUT: 제목 한 줄 → 폰 → 모드 버튼 → 규칙 표 */
+:root{color-scheme:dark;--bg:#0b0b0d;--ink:#f2f2f4;--mute:#9a9aa3;--line:#26262c;--btn:#18181c;--on:#2a2a31}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1100px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;font-size:15px}
+.phone{position:relative;background:#000;border-radius:clamp(28px,5vw,56px);padding:clamp(14px,3vw,34px) clamp(26px,6vw,70px);
+  box-shadow:0 0 0 2px #2c2c30,0 0 0 9px #111114,0 30px 80px rgba(0,0,0,.6);aspect-ratio:19.5/9;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,40px);align-items:center}
+.phone::before{content:"";position:absolute;left:10px;top:50%;width:6px;height:70px;margin-top:-35px;border-radius:4px;background:#1b1b1f}
+.slot{position:relative;justify-self:center;width:120px;height:120px}
+.w{position:absolute;left:0;top:0;width:170px;height:170px;padding:16px;transform-origin:0 0;display:flex;flex-direction:column;font-family:"Noto Sans KR",system-ui,sans-serif}
+.lab{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;line-height:1.2}
+.lab svg{width:14px;height:14px;flex:none}
+.big{display:flex;align-items:baseline;gap:3px;font-family:Nunito,ui-rounded,system-ui,sans-serif;font-weight:800;line-height:1;margin-top:4px;white-space:nowrap}
+.big b{font-size:54px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.big i{font-style:normal;font-size:18px}
+.sp{flex:1}
+.row{display:flex;justify-content:space-between;font-size:15px;font-weight:700;line-height:1.35;white-space:nowrap}
+.row span:last-child{font-family:Nunito,ui-rounded,sans-serif;font-variant-numeric:tabular-nums}
+.foot{font-size:11px;font-weight:500;margin-top:2px;white-space:nowrap}
+.msg{font-size:14px;font-weight:700;line-height:1.4}
+.tw{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.tw b{font-family:Nunito,ui-rounded,sans-serif;font-size:50px;font-weight:800;line-height:1.05;letter-spacing:-1px}
+.tw em{font-style:normal;font-size:15px;font-weight:700}
+.chips{display:flex;gap:10px;font-size:15px;font-weight:700;white-space:nowrap;font-family:Nunito,"Noto Sans KR",sans-serif}
+.chips span{display:flex;align-items:center;gap:3px}.chips svg{width:15px;height:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:28px 0 8px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--btn);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{appearance:none;border:0;background:transparent;color:var(--mute);font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid #7ddf9a;outline-offset:2px}
+.clock{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+h2{font-size:20px;margin:36px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+@media(max-width:600px){.phone{border-radius:24px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+@media(prefers-reduced-motion:no-preference){.w{transition:color .4s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band">
+  <h1>러닝 스탠바이 위젯 미리보기</h1>
+  <p class="sub">충전 중 가로로 눕힌 아이폰. 왼쪽은 러닝 거리, 오른쪽은 아침 날씨예요.</p>
+
+  <div class="phone" id="phone" role="img" aria-label="스탠바이 화면 미리보기">
+    <div class="slot" id="s1"><div class="w" id="w1"></div></div>
+    <div class="slot" id="s2"><div class="w" id="w2"></div></div>
+  </div>
+
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="러닝 상태">
+      <button id="b-before" aria-pressed="true">러닝 전</button>
+      <button id="b-after" aria-pressed="false">러닝 후</button>
+      <button id="b-twice" aria-pressed="false">하루 2번</button>
+      <button id="b-none" aria-pressed="false">기록 없음</button>
+    </div>
+    <div class="seg" role="group" aria-label="시간대">
+      <button id="b-day" aria-pressed="true">낮</button>
+      <button id="b-night" aria-pressed="false">밤 (야간 모드)</button>
+    </div>
+    <span class="clock" id="clock"></span>
+  </div>
+  <p class="note">더미 데이터예요 (12월 11일 금요일 기준). 앱에서는 HealthKit 운동 기록과 Open-Meteo 날씨로 바뀌어요. '밤'은 어두운 곳에서 스탠바이가 빨간 단색으로 바꾼 모습을 흉내 낸 거예요.</p>
+
+  <h2>화면이 바뀌는 규칙</h2>
+  <table class="stack">
+    <thead><tr><th>상황</th><th>왼쪽 (거리)</th><th>오른쪽 (날씨)</th></tr></thead>
+    <tbody>
+      <tr><td>아침 10시 전, 아직 안 뜀</td><td>이번 달 누적 + 이번 주</td><td>오늘 아침 우선</td></tr>
+      <tr><td>오늘 뛴 뒤</td><td>오늘 거리·시간·페이스·심박</td><td>내일 아침 우선</td></tr>
+      <tr><td>10시 이후</td><td>누적 또는 오늘 기록</td><td>내일 아침 우선</td></tr>
+      <tr><td>어두운 방</td><td>스탠바이 야간 모드가 빨간 단색으로 바꿈</td><td>같음</td></tr>
+      <tr><td>하루에 여러 번 뜀</td><td>오늘 합계 (거리·시간 더하고 심박은 평균)</td><td>내일 아침 우선</td></tr>
+      <tr><td>앱을 한 번도 안 염</td><td>건강 데이터 연결 안내</td><td>날씨 없음 안내</td></tr>
+      <tr><td>자정</td><td>오늘 기록 → 누적으로</td><td>새 날 기준</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+{
+  // ---- SampleData.swift 와 같은 더미 데이터 ----
+  const runs=[[1,8.2,46,152],[3,5.0,27,148],[5,12.4,70,155],[8,6.1,34,150],[10,10.0,56,154],[13,5.3,29,147]];
+  const todayRun=[0,7.4,39.6,156], eveningRun=[0,3.0,17.5,148];
+  const dayOfMonth=11, weekday=5; // 금요일(월=1)
+  const mornings={today:{t:-2,f:-6,w:3.1,p:10,c:1},tomorrow:{t:1,f:-3,w:4.2,p:30,c:3}};
+  const state={mode:'before',night:false}; // before | after | twice | none
+
+  const pal={day:{p:'#ffffff',s:'rgba(255,255,255,.62)',t:'rgba(255,255,255,.38)',a:'#38e67a'},
+             night:{p:'#ff3b30',s:'rgba(255,59,48,.62)',t:'rgba(255,59,48,.38)',a:'#ff3b30'}};
+
+  const ic={
+    run:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14" cy="4" r="2.2"/><path d="M10.5 8.2l3.6-.9 2.4 3.6 3 .8-.5 1.8-3.8-1-1.2-1.7-1.1 3.4 2.6 2.5V22h-2v-4.4l-2.9-2.6-1.3 3.2L4 19.4l.6-1.9 3.6-.9 2.3-5.6-1.6.5-1.4 2.6-1.8-.9 1.9-3.6z"/></svg>',
+    check:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1.4 14.2L6.3 12l1.4-1.4 2.9 2.8 5.7-5.7 1.4 1.4z"/></svg>',
+    wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/></svg>',
+    umb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-10 10h9v7a1.5 1.5 0 01-3 0h-2a3.5 3.5 0 007 0v-7h9A10 10 0 0012 2z"/></svg>',
+    sun:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="9" r="4"/><path d="M9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4" stroke="currentColor" stroke-width="1.6"/><path d="M10 21a4 4 0 010-8 5 5 0 019.6 1.3A3.4 3.4 0 0119 21z"/></svg>',
+    cloud:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 19a5 5 0 01-.6-10A6.5 6.5 0 0118.8 11 4 4 0 0118 19z"/></svg>'
+  };
+
+  const km=v=>v>=100?v.toFixed(0):v.toFixed(1);
+  const dur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+  const pace=s=>`${Math.floor(Math.round(s)/60)}'${String(Math.round(s)%60).padStart(2,'0')}"`;
+  const temp=v=>`${Math.round(v)}°`;
+
+  function summary(){
+    const todays=state.mode==='after'?[todayRun]:state.mode==='twice'?[todayRun,eveningRun]:[];
+    const all=[...runs,...todays];
+    const month=all.filter(r=>r[0]<dayOfMonth);           // 12월 1일 이후
+    const week=all.filter(r=>r[0]<weekday);                // 이번 주 월요일 이후
+    return {mKm:month.reduce((a,r)=>a+r[1],0),mN:month.length,wKm:week.reduce((a,r)=>a+r[1],0),wN:week.length,
+            today:todays.length?{n:todays.length,km:todays.reduce((a,r)=>a+r[1],0),sec:todays.reduce((a,r)=>a+r[2]*60,0),
+                                 hr:Math.round(todays.reduce((a,r)=>a+r[3],0)/todays.length)}:null};
+  }
+
+  function render(){
+    const P=state.night?pal.night:pal.day, S=summary();
+    const ran=state.mode==='after'||state.mode==='twice';
+    const hour=state.night?23:(state.mode==='twice'?20:(ran?9:7));
+    document.getElementById('clock').textContent=`시뮬레이션 시각 ${String(hour).padStart(2,'0')}:00`;
+    const w1=document.getElementById('w1'), w2=document.getElementById('w2');
+
+    if(state.mode==='none'){
+      w1.innerHTML=`<div class="lab" style="color:${P.s}">${ic.run}러닝 거리</div><div class="sp"></div>
+        <div class="msg" style="color:${P.p}">앱을 한 번 열어<br>건강 데이터를 연결해 주세요.</div><div class="sp"></div>`;
+      w2.innerHTML=`<div class="lab" style="color:${P.s}">${ic.cloud}날씨</div><div class="sp"></div>
+        <div class="msg" style="color:${P.p}">날씨 정보가 없어요.<br>인터넷 연결 후 앱을 열어 주세요.</div><div class="sp"></div>`;
+      setPressed(); return;
+    }
+    if(S.today){
+      const t=S.today;
+      w1.innerHTML=`<div class="lab" style="color:${P.a}">${ic.check}${t.n>1?`오늘 러닝 ${t.n}회`:'오늘 러닝 완료'}</div>
+        <div class="big"><b style="color:${P.p}">${km(t.km)}</b><i style="color:${P.s}">km</i></div><div class="sp"></div>
+        ${row('시간',dur(t.sec),P)}${row('페이스',pace(t.sec/t.km)+'/km',P)}${row('평균 심박',t.hr,P)}`;
+    }else{
+      w1.innerHTML=`<div class="lab" style="color:${P.s}">${ic.run}12월 누적</div>
+        <div class="big"><b style="color:${P.p}">${km(S.mKm)}</b><i style="color:${P.s}">km</i></div><div class="sp"></div>
+        ${row('이번 주',km(S.wKm)+' km',P)}<div class="foot" style="color:${P.t}">이번 달 ${S.mN}회 · 이번 주 ${S.wN}회</div>`;
+    }
+
+    const tomorrowFirst=ran||hour>=10;
+    const m=tomorrowFirst?mornings.tomorrow:mornings.today, o=tomorrowFirst?mornings.today:mornings.tomorrow;
+    w2.innerHTML=`<div class="lab" style="color:${P.s}">${tomorrowFirst?'내일':'오늘'} 아침 7시<span class="sp"></span>${m.c===3?ic.cloud:ic.sun}</div>
+      <div class="tw"><b style="color:${P.p}">${temp(m.t)}</b><em style="color:${P.p}">체감 ${temp(m.f)}</em></div><div class="sp"></div>
+      <div class="chips" style="color:${P.p}"><span>${ic.wind}${Math.round(m.w)}m/s</span><span>${ic.umb}${m.p}%</span></div>
+      <div class="foot" style="color:${P.t};margin-top:3px">${tomorrowFirst?'오늘':'내일'} 아침 ${temp(o.t)} · 비 ${o.p}%</div>`;
+
+    setPressed();
+  }
+  function setPressed(){
+    for(const [id,on] of [['b-before',state.mode==='before'],['b-after',state.mode==='after'],['b-twice',state.mode==='twice'],
+                          ['b-none',state.mode==='none'],['b-day',!state.night],['b-night',state.night]])
+      document.getElementById(id).setAttribute('aria-pressed',on);
+  }
+  function row(a,b,P){return `<div class="row"><span style="color:${P.s}">${a}</span><span style="color:${P.p}">${b}</span></div>`}
+
+  // 170pt 위젯을 화면 칸 크기에 맞게 확대 (스탠바이도 작은 위젯을 크게 키워 보여줘요)
+  const fit=()=>{const ph=document.getElementById('phone'),cs=getComputedStyle(ph);
+    const iw=ph.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.columnGap||0);
+    const ih=ph.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const size=Math.max(60,Math.min(iw/2,ih)), k=size/170;
+    for(const n of ['1','2']){const sl=document.getElementById('s'+n),w=document.getElementById('w'+n);
+      sl.style.width=size+'px';sl.style.height=size+'px';w.style.transform=`scale(${k})`;}};
+  const ro=new ResizeObserver(fit); ro.observe(document.getElementById('phone'));
+
+  for(const m of ['before','after','twice','none'])
+    document.getElementById('b-'+m).onclick=()=>{state.mode=m;render()};
+  document.getElementById('b-day').onclick=()=>{state.night=false;render()};
+  document.getElementById('b-night').onclick=()=>{state.night=true;render()};
+  render(); fit();
+}
+</script>
+</body>
+</html>

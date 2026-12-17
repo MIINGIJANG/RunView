@@ -1,0 +1,114 @@
+# XcodeGen 설정 파일 → `xcodegen generate` 하면 RunStandby.xcodeproj 가 만들어져요.
+name: RunStandby
+
+options:
+  deploymentTarget:
+    iOS: "17.0"          # 스탠바이는 iOS 17부터
+  createIntermediateGroups: true
+  developmentLanguage: ko
+
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  RunStandby:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RunStandby
+        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleDisplayName: 러닝 스탠바이
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSHealthShareUsageDescription: 이번 달·이번 주 러닝 거리와 오늘 러닝 기록을 위젯에 보여주려고 운동 기록을 읽어요.
+        NSHealthUpdateUsageDescription: 이 앱은 건강 데이터를 쓰지 않아요.
+        NSLocationWhenInUseUsageDescription: 지금 있는 곳의 아침 날씨를 보여주려고 대략적인 위치를 써요.
+        AppGroupID: $(APP_GROUP_ID)
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).refresh
+    entitlements:
+      path: App/RunStandby.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    dependencies:
+      - target: RunStandbyWidget
+        embed: true
+    scheme:
+      testTargets:
+        - RunStandbyTests
+
+  RunStandbyWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RunStandby.Widget
+        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+        SKIP_INSTALL: YES
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleDisplayName: 러닝 스탠바이
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundlePackageType: XPC!
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/RunStandbyWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+
+  # 로직 테스트 (화면·HealthKit 없이). 시뮬레이터를 고르고 ⌘U
+  RunStandbyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RunStandbyTests
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)

@@ -1,0 +1,11 @@
+// ===== 여기 세 줄만 본인 값으로 바꾸세요 =====
+
+// Xcode > Settings > Accounts 에서 본인 Apple ID 추가 후 보이는 Personal Team ID (10자리).
+// 비워 둬도 되고, 그러면 Xcode의 Signing & Capabilities에서 팀을 직접 고르면 돼요.
+DEVELOPMENT_TEAM =
+
+// 번들 ID 앞부분. 전 세계에서 겹치면 안 돼요 (예: com.mingijang.dev)
+BUNDLE_ID_PREFIX = com.yourname.dev
+
+// 앱과 위젯이 공유하는 App Group (보통 그대로 두면 돼요)
+APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).runstandby
