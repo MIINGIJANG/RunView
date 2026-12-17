@@ -7,7 +7,7 @@ RunView는 아이폰 스탠바이(충전 중 가로 화면)에서 러닝 기록�
 
 **자세한 내용은 [프로젝트 개요 문서](docs/overview.md)를 참고하세요.**
 
-<img src="docs/assets/demo-iphone.webp" width="320">
+<img src="docs/assets/demo-iphone.webp" width="560">
 
 ## 시작하기
 
