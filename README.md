@@ -7,6 +7,8 @@ RunView는 건강 앱에 쌓인 러닝 기록을 아이폰 스탠바이와 홈 �
 
 **자세한 내용은 [프로젝트 개요 문서](docs/overview.md)를 참고하세요.**
 
+<img src="docs/assets/demo-iphone.webp" width="560">
+
 ## 위젯
 
 | 위젯 | 크기 | 내용 |
