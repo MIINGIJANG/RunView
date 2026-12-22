@@ -161,98 +161,103 @@ struct GalleryView: View {
     private var widgetBackground: Color { homePalette.background }
 
     var body: some View {
+        // 미리보기 페이지와 같은 배치: 가운데 정렬, 덩어리 사이 32, 소제목과 내용 사이 12
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 0) {
                 Text("RunView")
                     .font(.system(size: 34, weight: .bold))
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 28)
 
                 if let message = model.message {
                     Text(message).font(.footnote).foregroundStyle(.orange)
+                        .multilineTextAlignment(.center)
+                        .padding(.bottom, 16)
                 }
 
-                // 아이패드·듀오처럼 가로가 넓으면 좌우로, 좁으면 위아래로 (ViewThatFits가 들어가는 쪽을 골라요)
-                sectionTitle("스탠바이")
-                sideBySide {
-                    group("주간 모드") { standby(palette: .day) }
+                // 스탠바이: 주간·야간 (넓으면 좌우, 좁으면 위아래)
+                sideBySide(spacing: 24) {
+                    mode("주간 모드") { standby(palette: .day) }
                 } right: {
-                    group("야간 모드") { standby(palette: .night) }
+                    mode("야간 모드") { standby(palette: .night) }
                 }
 
-                sectionTitle("홈 화면")
-                sideBySide {
-                    group("Small") {
-                        HStack(spacing: 18) {
-                            card(Size.small) { stats(scale: 1) }
-                            card(Size.small) { last(scale: 1) }
+                // 홈 화면: 위젯마다 위에 이름과 설명 (위젯 추가 화면과 같은 글)
+                VStack(spacing: 32) {
+                    sideBySide {
+                        HStack(alignment: .top, spacing: 18) {
+                            titled(.stats, width: Size.small.width, twoLines: true) { card(Size.small) { stats(scale: 1) } }
+                            titled(.last, width: Size.small.width, twoLines: true) { card(Size.small) { last(scale: 1) } }
+                        }
+                    } right: {
+                        titled(.dashboard, width: Size.medium.width) {
+                            card(Size.medium) {
+                                CombinedRunView(layout: .medium, summary: summary, route: route, date: date,
+                                                palette: homePalette, lastSync: model.lastSync)
+                            }
                         }
                     }
-                } right: {
-                    group("Medium") {
-                        card(Size.medium) {
-                            CombinedRunView(layout: .medium, summary: summary, route: route, date: date,
-                                            palette: homePalette, lastSync: model.lastSync)
+                    sideBySide {
+                        // 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽)
+                        titled(.stats, width: Size.large.width) { card(Size.large) { stats(scale: 2.25) } }
+                    } right: {
+                        titled(.last, width: Size.large.width) { card(Size.large) { last(scale: 2.25) } }
+                    }
+                    // 특대형은 이 기기에서 쓸 수 있을 때만 보여줘요 (아이폰 iOS 27 이상, 또는 아이패드)
+                    if Self.supportsExtraLarge {
+                        titled(.dashboard, width: Size.extraLarge.width) {
+                            card(Size.extraLarge) {
+                                CombinedRunView(layout: .extraLarge, summary: summary, route: route, date: date,
+                                                palette: homePalette, lastSync: model.lastSync)
+                            }
                         }
                     }
                 }
-                subTitle("Large")
-                sideBySide {
-                    // 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽)
-                    card(Size.large) { stats(scale: 2.25) }
-                } right: {
-                    card(Size.large) { last(scale: 2.25) }
-                }
-                // 특대형은 이 기기에서 쓸 수 있을 때만 보여줘요 (아이폰 iOS 27 이상, 또는 아이패드)
-                if Self.supportsExtraLarge {
-                    subTitle("Extra large")
-                    card(Size.extraLarge) {
-                        CombinedRunView(layout: .extraLarge, summary: summary, route: route, date: date,
-                                        palette: homePalette, lastSync: model.lastSync)
-                    }
-                }
-
-
+                .padding(.top, 32)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .refreshable { await model.refreshAll() }
     }
 
     // MARK: 조각
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 20, weight: .bold))
-            .padding(.top, 28)
-    }
-
-    private func subTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 15, weight: .semibold))
-            .padding(.top, 8)
-    }
-
-    /// 넓으면 좌우(HStack, 화면을 반으로 나눠 각 칸 가운데), 안 들어가면 위아래(VStack, 왼쪽 정렬)
-    private func sideBySide<L: View, R: View>(spacing: CGFloat = 24, @ViewBuilder _ left: () -> L,
+    /// 넓으면 좌우(화면을 반으로 나눠 각 칸 가운데), 안 들어가면 위아래(가운데 정렬)
+    private func sideBySide<L: View, R: View>(spacing: CGFloat = 32, @ViewBuilder _ left: () -> L,
                                               @ViewBuilder right: () -> R) -> some View {
         let l = left(), r = right()
         return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: spacing) {
+            HStack(alignment: .top, spacing: 24) {
                 l.frame(maxWidth: .infinity)
                 r.frame(maxWidth: .infinity)
             }
-            VStack(alignment: .leading, spacing: 12) { l; r }
+            VStack(spacing: spacing) { l; r }
         }
     }
 
-    /// 소제목 + 내용 한 묶음
-    private func group<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            subTitle(title)
+    /// 스탠바이 소제목(가운데) + 기기 한 대
+    private func mode<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 12) {
+            Text(title).font(.system(size: 15, weight: .semibold))
             content()
         }
+    }
+
+    /// 위젯 이름(굵게) + 설명(흐리게) + 위젯. 위젯 폭에 맞춰 가운데로 줄바꿈해요
+    /// twoLines: 작은 위젯 두 개처럼 나란히 놓일 때, 설명이 한 줄이어도 두 줄 높이를 잡아 카드 위치를 맞춰요
+    private func titled<Content: View>(_ info: WidgetInfo, width: CGFloat, twoLines: Bool = false,
+                                       @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            Text(info.name).font(.system(size: 15, weight: .bold))
+            Text(info.description).font(.system(size: 12)).foregroundStyle(.secondary)
+                .lineLimit(twoLines ? 2 : nil, reservesSpace: twoLines)
+                .padding(.top, 3).padding(.bottom, 12)
+                .fixedSize(horizontal: false, vertical: true)
+            content()
+        }
+        .multilineTextAlignment(.center)
+        .frame(width: width)
     }
 
     /// 위젯 한 장: 실제 크기, 둥근 모서리, 바탕색, 그림자

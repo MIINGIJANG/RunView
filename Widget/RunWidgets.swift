@@ -144,9 +144,9 @@ struct RunStatsWidget: Widget {
         StaticConfiguration(kind: "RunStatsWidget", provider: RunProvider()) { entry in
             StatsWidgetView(entry: entry)
         }
-        .configurationDisplayName("누적 러닝")
+        .configurationDisplayName(Text(WidgetInfo.stats.name))
         .contentMarginsDisabled()            // 기본 여백(약 16pt) 대신 10pt만 둬서 내용을 크게
-        .description("이 달의 누적 러닝을 관리하세요.")
+        .description(Text(WidgetInfo.stats.description))
         .supportedFamilies(homeScreen)   // 스탠바이는 systemSmall을 써요
         .containerBackgroundRemovable(true)  // 기본값이지만 명시 (false면 스탠바이 갤러리에서 빠짐)
     }
@@ -157,9 +157,9 @@ struct RunLastWidget: Widget {
         StaticConfiguration(kind: "RunLastWidget", provider: RunProvider()) { entry in
             LastRunWidgetView(entry: entry)
         }
-        .configurationDisplayName("지난 러닝")
+        .configurationDisplayName(Text(WidgetInfo.last.name))
         .contentMarginsDisabled()
-        .description("지난 러닝 기록을 관리하세요.")
+        .description(Text(WidgetInfo.last.description))
         .supportedFamilies(homeScreen)
         .containerBackgroundRemovable(true)
     }
@@ -170,9 +170,9 @@ struct RunDashboardWidget: Widget {
         StaticConfiguration(kind: "RunDashboardWidget", provider: RunProvider()) { entry in
             DashboardWidgetView(entry: entry)
         }
-        .configurationDisplayName("RunView")
+        .configurationDisplayName(Text(WidgetInfo.dashboard.name))
         .contentMarginsDisabled()
-        .description("이 달의 누적 러닝과 지난 러닝 기록을 함께 관리하세요.")
+        .description(Text(WidgetInfo.dashboard.description))
         .supportedFamilies(dashboardFamilies)
     }
 }
