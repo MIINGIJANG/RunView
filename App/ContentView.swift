@@ -184,9 +184,10 @@ struct GalleryView: View {
                 // 홈 화면: 위젯마다 위에 이름과 설명 (위젯 추가 화면과 같은 글)
                 VStack(spacing: 32) {
                     sideBySide {
-                        HStack(alignment: .top, spacing: 18) {
-                            titled(.stats, width: Size.small.width, twoLines: true) { card(Size.small) { stats(scale: 1) } }
-                            titled(.last, width: Size.small.width, twoLines: true) { card(Size.small) { last(scale: 1) } }
+                        // 아래 맞춤: 설명 줄 수가 달라도 카드는 나란히 (한 줄이면 설명과 카드 사이는 늘 12)
+                        HStack(alignment: .bottom, spacing: 18) {
+                            titled(.stats, width: Size.small.width) { card(Size.small) { stats(scale: 1) } }
+                            titled(.last, width: Size.small.width) { card(Size.small) { last(scale: 1) } }
                         }
                     } right: {
                         titled(.dashboard, width: Size.medium.width) {
@@ -245,13 +246,11 @@ struct GalleryView: View {
     }
 
     /// 위젯 이름(굵게) + 설명(흐리게) + 위젯. 위젯 폭에 맞춰 가운데로 줄바꿈해요
-    /// twoLines: 작은 위젯 두 개처럼 나란히 놓일 때, 설명이 한 줄이어도 두 줄 높이를 잡아 카드 위치를 맞춰요
-    private func titled<Content: View>(_ info: WidgetInfo, width: CGFloat, twoLines: Bool = false,
+    private func titled<Content: View>(_ info: WidgetInfo, width: CGFloat,
                                        @ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) {
             Text(info.name).font(.system(size: 15, weight: .bold))
             Text(info.description).font(.system(size: 12)).foregroundStyle(.secondary)
-                .lineLimit(twoLines ? 2 : nil, reservesSpace: twoLines)
                 .padding(.top, 3).padding(.bottom, 12)
                 .fixedSize(horizontal: false, vertical: true)
             content()
