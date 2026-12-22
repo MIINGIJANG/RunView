@@ -42,7 +42,7 @@ enum SampleData {
                 RunRoute(runID: yesterdayRunID, end: yStart.addingTimeInterval(46 * 60), points: mirrored)]
     }
 
-    /// 오늘 더미 러닝 경로: 강변을 따라 한 바퀴 도는 7.4km 코스 (출발점 기준 미터)
+    /// 오늘 더미 러닝 경로: 도심에서 강변까지 가는 7.4km 편도 코스 (출발점 기준 미터)
     static func route(reference: Date = .now) -> RunRoute {
         let cal = Calendar.runCalendar
         let start = cal.date(bySettingHour: 6, minute: 30, second: 0, of: reference) ?? reference
@@ -51,7 +51,7 @@ enum SampleData {
     }
 
     static let routeMeters: [(Int, Int)] = [
-        // 강변을 따라 올라갔다 돌아오는 코스 (preview/index.html의 예시 경로와 같아요)
-        (0, 0), (-370, 452), (-288, 1027), (-739, 1520), (-657, 2136), (-205, 2711), (370, 2958), (863, 2588), (698, 1931), (945, 1273), (493, 781), (0, 0),
+        // 도심에서 강변까지 가는 편도 코스 (출발점과 도착점이 달라요, preview/index.html의 예시 경로와 같아요)
+        (0, 0), (739, -106), (897, 686), (1688, 791), (2005, 1530), (1530, 2216), (739, 2480), (580, 3271), (1266, 3852), (2111, 3641),
     ]
 }

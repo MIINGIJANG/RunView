@@ -216,7 +216,7 @@ final class RunLogicTests: XCTestCase {
         let r = SampleData.route(reference: day(11, 9))
         let back = try JSONDecoder().decode(RunRoute.self, from: JSONEncoder().encode(r))
         XCTAssertEqual(back, r)
-        XCTAssertEqual(r.points.first, r.points.last, "더미 코스는 출발점으로 돌아와요")
+        XCTAssertNotEqual(r.points.first, r.points.last, "더미 코스는 편도라 출발점과 도착점이 달라요")
     }
 
     func testCleanRemovesJitterKeepsCorner() {
