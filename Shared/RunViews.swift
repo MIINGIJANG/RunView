@@ -102,7 +102,7 @@ struct StatsView: View {
 
     /// "12월"과 "km"는 같은 글꼴, 같은 간격(달력 위 / 숫자 아래)으로 맞춰요
     static let smallLabelFont = labelFont(1)
-    static func labelFont(_ scale: CGFloat) -> Font { .system(size: 8 * scale, weight: .bold).width(.expanded) }   // RunView 로고와 같은 크기·굵기·폭
+    static func labelFont(_ scale: CGFloat) -> Font { .system(size: 8 * scale, weight: .bold) }   // RunView 로고와 같은 크기·굵기·폭
     static let labelGap: CGFloat = 4
 
     private var monthTitle: String {
@@ -117,7 +117,7 @@ struct StatsView: View {
         VStack(spacing: 6 * scale) {
             // 오른쪽 위젯처럼 km도 숫자와 같은 글꼴
             Text("\(Format.km(summary.monthKm))km")   // 오른쪽 위젯 숫자(StatLine)와 같은 글꼴
-                .font(.system(size: 13 * scale, weight: .bold).width(.expanded))
+                .font(.system(size: 13 * scale, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(palette.primary)
                 .contentTransition(.numericText())
@@ -127,7 +127,7 @@ struct StatsView: View {
             // 기록이 하루 넘게 오래됐을 때만 안내
             if isStale {
                 Text("앱 열어 갱신")
-                    .font(.system(size: 10 * scale, weight: .medium).width(.expanded))
+                    .font(.system(size: 10 * scale, weight: .medium))
                     .foregroundStyle(palette.tertiary)
             }
 
@@ -171,10 +171,10 @@ struct StatLine: View {
     var body: some View {
         VStack(spacing: 2 * scale) {
             Text(title)
-                .font(.system(size: 8 * scale, weight: .semibold).width(.expanded))
+                .font(.system(size: 8 * scale, weight: .semibold))
                 .foregroundStyle(palette.secondary)
             Text(value)
-                .font(.system(size: 13 * scale, weight: .bold).width(.expanded))
+                .font(.system(size: 13 * scale, weight: .bold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(palette.primary)
@@ -219,7 +219,7 @@ struct BrandMark: View {
 
     var body: some View {
         Text("RunView")
-            .font(.system(size: 8 * scale, weight: .bold).width(.expanded))   // 10 → 8로 줄임
+            .font(.system(size: 8 * scale, weight: .bold))   // 10 → 8로 줄임
             .foregroundStyle(palette.secondary)
             .lineLimit(1)
             .fixedSize()
@@ -371,10 +371,10 @@ struct NoDataView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: "figure.run")
-                .font(.system(size: 13, weight: .semibold).width(.expanded))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.secondary)
             Text(message)
-                .font(.system(size: 13, weight: .medium).width(.expanded))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(palette.primary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -382,7 +382,7 @@ struct NoDataView: View {
 }
 
 // MARK: - 작은 부품
-// 글꼴: 스트라바 기록 화면처럼 넓은(Expanded) SF Pro. 한글은 시스템 한글 글꼴 그대로예요.
+// 글꼴: 기본 폭 SF Pro. 한글은 시스템 한글 글꼴 그대로예요.
 
 struct BigNumber: View {
     let value: String
@@ -392,14 +392,14 @@ struct BigNumber: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(value)
-                .font(.system(size: 48, weight: .bold).width(.expanded))
+                .font(.system(size: 48, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(palette.primary)
                 .minimumScaleFactor(0.45)
                 .lineLimit(1)
                 .contentTransition(.numericText())
             Text(unit)
-                .font(.system(size: 17, weight: .semibold).width(.expanded))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(palette.secondary)
         }
     }
@@ -416,7 +416,7 @@ struct Row: View {
             Spacer(minLength: 4)
             Text(value).foregroundStyle(palette.primary).monospacedDigit()
         }
-        .font(.system(size: 15, weight: .semibold).width(.expanded))
+        .font(.system(size: 15, weight: .semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
     }

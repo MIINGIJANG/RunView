@@ -25,10 +25,10 @@ struct LockStatsRect: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Calendar.runCalendar.component(.month, from: date))월")
-                    .font(.system(size: 11, weight: .semibold).width(.expanded))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.secondary)
                 Text("\(Format.km(summary.monthKm))km")
-                    .font(.system(size: 17, weight: .bold).width(.expanded))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(palette.primary)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -63,14 +63,14 @@ struct LockLastRect: View {
             .frame(maxHeight: .infinity)
             .overlay(alignment: .topTrailing) {
                 Text(Format.runDay(run.end, now: date))
-                    .font(.system(size: 9, weight: .semibold).width(.expanded))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(palette.secondary)
                     .offset(y: -2)
             }
             .overlay(alignment: .bottom) { LockBrand(palette: palette) }
         } else {
             Label("최근 60일 러닝 없음", systemImage: "figure.run")
-                .font(.system(size: 12, weight: .semibold).width(.expanded))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(palette.primary)
         }
     }
@@ -80,7 +80,7 @@ private struct LockBrand: View {
     let palette: RunPalette
     var body: some View {
         Text("RunView")
-            .font(.system(size: 9, weight: .bold).width(.expanded))
+            .font(.system(size: 9, weight: .bold))
             .foregroundStyle(palette.secondary)
             .offset(y: 2)
     }

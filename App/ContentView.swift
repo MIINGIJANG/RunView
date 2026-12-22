@@ -49,7 +49,7 @@ struct OnboardingView: View {
             Spacer()
             // 텍스트 리빌: 줄마다 12pt 아래·3pt 블러에서 0.5초 동안 올라오며 선명해져요. 다음 줄은 0.04초씩 늦게
             Text("RunView")
-                .font(.system(size: 40, weight: .bold).width(.expanded))
+                .font(.system(size: 40, weight: .bold))
                 .frame(maxWidth: .infinity)   // 가운데 정렬
                 .accessibilityAddTraits(.isHeader)
             // 애플 HIG '권한 요청 전 화면': 앱이 꼭 필요한 권한(건강)만 처음에 묻고, 이유를 구체적으로 설명해요
@@ -69,7 +69,7 @@ struct OnboardingView: View {
                 HStack {
                     Spacer()
                     // HIG: "허용" 같은 말 대신 "시작하기". 누르면 건강 권한 창이 열려요
-                    if working { ProgressView() } else { Text("시작하기").font(.system(size: 17, weight: .bold).width(.expanded)).foregroundStyle(.primary) }
+                    if working { ProgressView() } else { Text("시작하기").font(.system(size: 17, weight: .bold)).foregroundStyle(.primary) }
                     Spacer()
                 }
                 .padding(.vertical, 16)
@@ -125,7 +125,7 @@ private struct PermissionRow: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol).font(.system(size: 22)).frame(width: 30)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 15, weight: .bold).width(.expanded))
+                Text(title).font(.system(size: 15, weight: .bold))
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
             }
         }
@@ -164,7 +164,7 @@ struct GalleryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("RunView")
-                    .font(.system(size: 34, weight: .bold).width(.expanded))
+                    .font(.system(size: 34, weight: .bold))
                     .padding(.bottom, 16)
 
                 if let message = model.message {
@@ -224,13 +224,13 @@ struct GalleryView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 20, weight: .bold).width(.expanded))
+            .font(.system(size: 20, weight: .bold))
             .padding(.top, 28)
     }
 
     private func subTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 15, weight: .semibold).width(.expanded))
+            .font(.system(size: 15, weight: .semibold))
             .padding(.top, 8)
     }
 

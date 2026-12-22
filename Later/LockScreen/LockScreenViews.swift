@@ -18,13 +18,13 @@ struct StatsCircularView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Text("\(Calendar.runCalendar.component(.month, from: entry.date))월")
-                    .font(.system(size: 9, weight: .semibold).width(.expanded))
+                    .font(.system(size: 9, weight: .semibold))
                 Text(String(format: "%.0f", entry.summary.monthKm))
-                    .font(.system(size: 18, weight: .bold).width(.expanded))
+                    .font(.system(size: 18, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                 Text("km")
-                    .font(.system(size: 9, weight: .semibold).width(.expanded))
+                    .font(.system(size: 9, weight: .semibold))
             }
         }
     }

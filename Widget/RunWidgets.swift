@@ -102,11 +102,29 @@ struct DashboardWidgetView: View {
 
     var body: some View {
         // 내용은 Shared/CombinedRunView.swift (앱 화면과 같이 써요)
-        CombinedRunView(layout: family == .systemExtraLarge ? .extraLarge : .medium,
+        CombinedRunView(layout: isExtraLarge ? .extraLarge : .medium,
                         summary: entry.summary, route: entry.lastRoute, date: entry.date,
                         palette: RunPalette.make(mode, scheme), lastSync: entry.lastSync)
         .containerBackground(for: .widget) { (scheme == .light ? RunPalette.light : RunPalette.day).background }
     }
+
+    /// 특대형이면 위 누적·아래 지난 러닝. 아이패드는 systemExtraLarge, 아이폰(iOS 27+)은 세로형 systemExtraLargePortrait
+    private var isExtraLarge: Bool {
+        if family == .systemExtraLarge { return true }
+        #if compiler(>=6.4)   // Xcode 27(Swift 6.4) SDK부터 이 크기가 있어요. 이전 Xcode에서도 컴파일되게
+        if #available(iOS 27.0, *), family == .systemExtraLargePortrait { return true }
+        #endif
+        return false
+    }
+}
+
+/// RunView 위젯 크기: 중간, 아이패드 특대형, 아이폰 세로 특대형(iOS 27+)
+private var dashboardFamilies: [WidgetFamily] {
+    var families: [WidgetFamily] = [.systemMedium, .systemExtraLarge]
+    #if compiler(>=6.4)
+    if #available(iOS 27.0, *) { families.append(.systemExtraLargePortrait) }
+    #endif
+    return families
 }
 
 // MARK: - 위젯 정의
@@ -155,7 +173,7 @@ struct RunDashboardWidget: Widget {
         .configurationDisplayName("RunView")
         .contentMarginsDisabled()
         .description("이 달의 누적 러닝과 지난 러닝 기록을 함께 관리하세요.")
-        .supportedFamilies([.systemMedium, .systemExtraLarge])
+        .supportedFamilies(dashboardFamilies)
     }
 }
 
