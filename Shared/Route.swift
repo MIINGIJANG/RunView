@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI   // Path(roundedPath 반환 타입)가 SwiftUI 타입이라 필요해요
 import CoreGraphics
 
 // MARK: - 러닝 경로 (위젯용으로 줄인 GPS 좌표)

@@ -30,7 +30,7 @@ struct OnboardingView: View {
 
     var body: some View {
         // 시작 화면과 앱 안내는 같은 배치예요. 시작 화면에서는 RunView만 보이고, 넘어가면 그 자리에 그대로 둔 채
-        // 권한 안내와 계속 버튼만 텍스트 리빌로 나타나요 (로고 위치가 두 화면에서 같아요)
+        // 권한 안내와 시작하기 버튼만 텍스트 리빌로 나타나요 (로고 위치가 두 화면에서 같아요)
         intro
             .background(Color(.systemBackground))
         .task {
@@ -68,8 +68,8 @@ struct OnboardingView: View {
             } label: {
                 HStack {
                     Spacer()
-                    // HIG: '허용' 같은 말 대신 '계속'으로, 시스템 창이 열린다는 걸 알 수 있게
-                    if working { ProgressView() } else { Text("계속").font(.system(size: 17, weight: .bold).width(.expanded)).foregroundStyle(.primary) }
+                    // HIG: "허용" 같은 말 대신 "시작하기". 누르면 건강 권한 창이 열려요
+                    if working { ProgressView() } else { Text("시작하기").font(.system(size: 17, weight: .bold).width(.expanded)).foregroundStyle(.primary) }
                     Spacer()
                 }
                 .padding(.vertical, 16)
@@ -105,7 +105,7 @@ private struct Reveal: ViewModifier {
     }
 }
 
-/// '계속' 버튼: iOS 26 이상은 색 없는 리퀴드 글래스, 그 아래 버전은 회색 버튼
+/// "시작하기" 버튼: iOS 26 이상은 색 없는 리퀴드 글래스, 그 아래 버전은 회색 버튼
 private struct GlassButton: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
