@@ -12,8 +12,9 @@
 # Revision history
 
 | Revision date <img width="10%"> | Version # <img width="10%"> | Description <img width="10%"> | Author <img width="10%"> |
-| 
+| --- | --- | --- | --- |
 | 2026년 12월 22일 화요일 <img height="50"> | v1.1 | 날씨·위치 제거, 위젯 개편(누적 러닝·지난 러닝·RunView), 별자리 경로, 앱 아이콘·첫 실행 화면, 잠금 화면 위젯은 다음 업데이트로 | 장민기 |
+| 2026년 12월 17일 목요일 <img height="50"> | v1.0 | 소스코드 공개 · 문서 정리 | 장민기 |
 
 ---
 
