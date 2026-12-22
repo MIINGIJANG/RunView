@@ -5,7 +5,7 @@
 | No <img width="10%"> | 22212058 <img width="10%"> |
 | --- | --- |
 | Name | 장민기 |
-| E-mail | mingijang@yu.ac.kr |
+| E-mail | min030415y11@icloud.com |
 
 ---
 

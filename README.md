@@ -66,4 +66,4 @@ RunView는 위젯에 필요한 최소한의 정보만 다뤄요.
 건강 앱의 러닝 기록을 애플 기기 위젯으로 보여주는 앱. Swift, SwiftUI, WidgetKit, HealthKit으로 만들었어요.
 
 - 문서: [프로젝트 개요](docs/overview.md)
-- 개발: 장민기 (mingijang@yu.ac.kr)
+- 개발: 장민기 (min030415y11@icloud.com)
