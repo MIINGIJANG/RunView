@@ -198,9 +198,9 @@ struct GalleryView: View {
                 subTitle("Large")
                 sideBySide {
                     // 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽)
-                    card(Size.large) { stats(scale: 2) }
+                    card(Size.large) { stats(scale: 2.25) }
                 } right: {
-                    card(Size.large) { last(scale: 2) }
+                    card(Size.large) { last(scale: 2.25) }
                 }
                 // 특대형은 이 기기에서 쓸 수 있을 때만 보여줘요 (아이폰 iOS 27 이상, 또는 아이패드)
                 if Self.supportsExtraLarge {

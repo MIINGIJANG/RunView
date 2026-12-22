@@ -102,7 +102,7 @@ struct StatsView: View {
 
     /// "12월"과 "km"는 같은 글꼴, 같은 간격(달력 위 / 숫자 아래)으로 맞춰요
     static let smallLabelFont = labelFont(1)
-    static func labelFont(_ scale: CGFloat) -> Font { .system(size: 11 * scale, weight: .semibold).width(.expanded) }
+    static func labelFont(_ scale: CGFloat) -> Font { .system(size: 8 * scale, weight: .bold).width(.expanded) }   // RunView 로고와 같은 크기·굵기·폭
     static let labelGap: CGFloat = 4
 
     private var monthTitle: String {
@@ -113,7 +113,7 @@ struct StatsView: View {
     /// 오른쪽은 "12월"과 달력을 한 묶음으로 세로 가운데에 둬요.
     /// "km"도 숫자 아래에 겹쳐 붙여서, 숫자 자체가 정중앙에 오도록 해요.
     private var cumulativeView: some View {
-        // 위: 이번 달 거리, 아래: 이번 달 점 달력. "12월"은 오른쪽 위, 로고는 아래에 겹쳐 올려요
+        // 위: 이번 달 거리, 아래: 이번 달 점 달력. "12월"은 위 가운데, 로고는 아래에 겹쳐 올려요
         VStack(spacing: 6 * scale) {
             // 오른쪽 위젯처럼 km도 숫자와 같은 글꼴
             Text("\(Format.km(summary.monthKm))km")   // 오른쪽 위젯 숫자(StatLine)와 같은 글꼴
@@ -200,7 +200,7 @@ struct WidgetFrame: ViewModifier {
         content
             .frame(width: Self.content.width * scale, height: Self.content.height * scale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .top) {   // "12월"·"오늘" 라벨은 위 가운데
                 Text(label)
                     .font(StatsView.labelFont(scale))
                     .foregroundStyle(palette.secondary)
@@ -244,27 +244,33 @@ struct MonthDots: View {
         let cal = Calendar.runCalendar
         let days = cal.range(of: .day, in: .month, for: date) ?? 1..<31
         let today = cal.component(.day, from: date)
-        // 요일에 맞추지 않고 1일을 늘 첫 칸에, 7일씩 한 줄 (첫 줄은 늘 꽉 차고 마지막 줄 오른쪽만 비어요)
-        let cells: [Int?] = days.map { Optional($0) }
+        // 요일에 맞춘 달력, 일요일 시작: 1일 앞은 그 요일만큼 빈칸 (weekday는 일요일 = 1)
+        let firstOfMonth = cal.date(from: cal.dateComponents([.year, .month], from: date)) ?? date
+        let lead = cal.component(.weekday, from: firstOfMonth) - 1
+        let cells: [Int?] = Array(repeating: nil, count: lead) + days.map { Optional($0) }
         let rowCount = (cells.count + 6) / 7
+        // 6줄인 달은 칸을 5/6로 줄여서 5줄인 달과 같은 높이에 들어가게 해요
+        let k: CGFloat = rowCount > 5 ? 5.0 / 6.0 : 1
+        let side = cell * k, size = dotSize * k
 
         VStack(spacing: 0) {
             ForEach(0..<rowCount, id: \.self) { r in
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { c in
                         let i = r * 7 + c
-                        dot(i < cells.count ? cells[i] : nil, today: today)
-                            .frame(width: cell, height: cell)
+                        dot(i < cells.count ? cells[i] : nil, today: today, size: size)
+                            .frame(width: side, height: side)
                     }
                 }
             }
         }
+        .frame(width: cell * 7, height: cell * 5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("이번 달 \(runDays.count)일 달림")
     }
 
     @ViewBuilder
-    private func dot(_ day: Int?, today: Int) -> some View {
+    private func dot(_ day: Int?, today: Int, size dotSize: CGFloat) -> some View {
         if let day {
             let ran = runDays[day] != nil
             Group {
@@ -287,7 +293,7 @@ struct MonthDots: View {
             }
             .frame(width: dotSize, height: dotSize)
         } else {
-            Color.clear   // 마지막 줄 오른쪽 빈칸
+            Color.clear   // 1일 앞·마지막 줄 오른쪽 빈칸
         }
     }
 }

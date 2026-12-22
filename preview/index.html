@@ -6,6 +6,7 @@
 <title>RunView 위젯 미리보기</title>
 <meta name="claude:search" content="아이폰 18 프로를 가로로 눕힌 스탠바이 화면에 뜨는 러닝 위젯 두 개를 더미 데이터로 재현한 미리보기. 왼쪽은 이번 달 누적 거리, 오른쪽은 지난 러닝의 GPS 경로와 거리·시간·페이스. 앱 화면의 경로 애니메이션과 어두운 곳의 빨간 야간 모드도 볼 수 있어요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 조용한 밤 침대 옆, 충전 중인 폰 하나
@@ -62,7 +63,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balan
 .cum2{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .n2{font:700 13px/1 Sora,sans-serif;   /* 오른쪽 위젯 숫자(.st b)와 같은 글꼴 */font-variant-numeric:tabular-nums;white-space:nowrap}
 .n2 i{font:600 12px/1 Sora,sans-serif;font-style:normal;letter-spacing:0}
-.cum2 .cal{width:112px;grid-template-columns:repeat(7,16px);row-gap:0}.cum2 .cal span{height:16px}.cum2 .cal i{width:10px;height:10px}   /* 칸 16×16 정사각형, 7칸 = 112 = 공통 내용 너비 */
+.cum2 .cal{width:112px;grid-template-columns:repeat(7,16px);row-gap:0}.cum2 .cal span{height:16px}.cum2 .cal i{width:10px;height:10px}.cum2 .cal.r6{width:93.33px;margin:0 9.33px;grid-template-columns:repeat(7,13.33px)}.cum2 .cal.r6 span{height:13.33px}.cum2 .cal.r6 i{width:8.33px;height:8.33px}   /* 칸 16×16 정사각형, 7칸 = 112 = 공통 내용 너비 */
 .cum{display:flex;gap:6px;flex:1;min-height:0;align-items:center}
 .cl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-width:0}
 .cl .n{position:relative;font-family:Sora,sans-serif;font-size:30px;font-weight:700;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -124,7 +125,7 @@ h2{font-size:20px;margin:36px 0 10px}
 .w1bm{position:absolute;left:0;right:0;bottom:10px}  /* 두 위젯 공통: 아래 가운데 */
 .wbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:16px 0}
 .box{width:112px;height:100px;display:flex;flex-direction:column;justify-content:center}  /* 두 위젯 내용 영역이 같아요 (Swift WidgetFrame.content) */  /* 두 위젯 공통: 라벨·로고 자리를 위아래 16px 비움 */  /* 누적 위젯: 겹쳐 올려 가운데 정렬 유지 */
-.day{position:absolute;top:10px;right:10px;font:600 11px/1.2 Sora,"Noto Sans KR",sans-serif;white-space:nowrap}
+.day{position:absolute;top:10px;left:0;right:0;text-align:center;font:700 8px/1 Sora,"Noto Sans KR",sans-serif;letter-spacing:.02em;white-space:nowrap}   /* 위 가운데 */
 .st{text-align:center;line-height:1;white-space:nowrap}.st+.st{margin-top:0}
 .sts{height:100px;justify-content:space-between}  /* 세 묶음이 공통 칸 높이(=누적 숫자 위 ~ 달력 아래)를 꽉 채워요 */
 .st span{display:block;font:600 8px/1.2 Sora,"Noto Sans KR",sans-serif;margin-bottom:2px}
@@ -136,7 +137,7 @@ h2{font-size:20px;margin:36px 0 10px}
 .hw{position:relative;flex:none;overflow:hidden;border-radius:22px;background:#0f0f12;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.10)}  /* 흰 바탕 위에 살짝 뜬 그림자 */
 .hw .w{position:absolute}
 .rt{position:absolute;left:114px;top:36px;width:40px;height:40px;z-index:-1;overflow:visible;pointer-events:none}
-.logo{font:700 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:.02em;margin:0 0 28px}
+.logo{font:700 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:.02em;margin:0 0 28px;text-align:center}
 .phones{display:flex;flex-wrap:wrap;gap:24px}   /* 가로가 넓으면(아이패드·듀오처럼) 주간·야간이 좌우로, 좁으면 위아래로 */
 .pg{display:flex;flex-direction:column;gap:24px}.hg{display:flex;flex-direction:column;gap:32px}   /* 간격 통일: 덩어리와 다음 제목 사이 32, 제목과 내용 사이 12 */.hrow{display:flex;gap:24px}
 #homein .hr,#homein .hrow{align-items:flex-end}
@@ -196,7 +197,7 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
   </div>
 
   <!-- 홈 화면 위젯 (Widget/RunWidgets.swift): 작은·큰 = 지난 러닝·누적 각각, 중간·특대형 = RunView 한 위젯에 둘 다.
-       큰 위젯은 작은 위젯을 그대로 2배(Swift runScale 2), 특대형은 한 줄을 1.25배로 -->
+       큰 위젯은 작은 위젯을 2.25배로(Swift runScale 2.25), 특대형은 한 줄을 1.25배로 -->
   <div class="home" id="home" style="margin-top:32px"><div class="homein" id="homein"></div></div>
 
 
@@ -232,7 +233,7 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
   const leadDays=new Date(year,monthNo-1,1).getDay();            // 1일 앞 빈칸 (일요일 시작: 일 0 … 토 6)
   // 라이트·다크는 처음에 시스템 설정을 따르고, 시스템 설정이 바뀌면 자동으로 따라 바뀌어요 
   const darkMQ=matchMedia('(prefers-color-scheme: dark)');
-  const state={light:!darkMQ.matches};   // light: 홈 화면·잠금 화면 라이트 모드 (스탠바이는 늘 다크) // today(경로 있음, 예시) | mine(경로 없음, 예시)
+  const state={light:!darkMQ.matches};   // light: 홈 화면·잠금 화면 라이트 모드 (스탠바이는 늘 다크) // today(경로 있음, 예시) | (더미 데이터)
   let lastShown=null; // 위젯에 마지막으로 보인 러닝 (바뀔 때만 경로가 나타나는 효과)
 
   const pal={day:{p:'#ffffff',s:'rgba(255,255,255,.62)',t:'rgba(255,255,255,.38)',a:'#e0a100'},
@@ -250,10 +251,6 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
 
   // 왼쪽 누적 + 오른쪽 지난 러닝 (Shared/Models.swift의 RunSummary.make와 같은 규칙)
   function summary(mode){
-    // 경로 없는 러닝 예시 (만든 값, 실제 기록이 아니에요): 9월에 4회 18.40km, 지난 러닝은 9월 21일 10.02km
-    if(mode==='mine') return {mKm:18.4,ranDays:new Set([6,13,21]),lastRoute:null,
-      month:{no:9,lead:1,days:30,today:31},   // 다 지난 달이라 오늘 표시 없음
-      last:{km:10.02,sec:58*60,day:'9월 21일',key:'mine'}};
     const todays=[todayRun];
     const all=[...runs,...todays];
     const month=all.filter(r=>r[0]<dayOfMonth), week=all.filter(r=>r[0]<weekday);
@@ -262,7 +259,7 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
     return {mKm:month.reduce((a,r)=>a+r[1],0),mN:month.length,wKm:week.reduce((a,r)=>a+r[1],0),wN:week.length,
             ranDays:new Set(month.map(r=>dayOfMonth-r[0])),
             month:{no:monthNo,lead:leadDays,days:daysInMonth,today:dayOfMonth},
-            // 오른쪽 지난 러닝 = 오늘 러닝(예시) + 위 예시 경로
+            // 오른쪽 지난 러닝 = 오늘 러닝(더미) + 위 예시 경로
             last:{km:todayRun[1],sec:todayRun[2]*60,day:'오늘',
             key:mode},lastRoute};
   }
@@ -393,9 +390,9 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
   // 이번 달 달력 (스트라바 Streak처럼 점만, 1일부터 7일씩 한 줄. Shared/RunViews.swift의 MonthDots와 같은 규칙)
   // 지난날 = 채운 점(뛴 날은 호박색), 오늘 = 흰 테두리, 아직 안 온 날 = 빈 테두리 점
   function monthDots(ranDays,P,M){
-    // 요일에 맞추지 않고 1일을 늘 첫 칸에, 7일씩 한 줄 (첫 줄은 늘 꽉 차고 마지막 줄 오른쪽만 비어요)
-    const {days,today}=M;
-    let h='';
+    // 요일에 맞춘 달력, 일요일 시작: 1일 앞은 그 요일만큼 빈칸. 6줄인 달은 칸을 5/6로 줄여 같은 높이에
+    const {days,today,lead}=M;
+    let h='<span></span>'.repeat(lead);
     for(let d=1;d<=days;d++){
       const ran=ranDays.has(d);
       let st;
@@ -404,7 +401,8 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
       else st=`background:${ran?P.a:P.t};${ran?'':'opacity:.55'}`;
       h+=`<span><i style="${st}"></i></span>`;
     }
-    return `<div class="cal" role="img" aria-label="이번 달 ${ranDays.size}일 달림">${h}</div>`;
+    const r6=Math.ceil((lead+days)/7)>5;
+    return `<div class="cal${r6?' r6':''}" role="img" aria-label="이번 달 ${ranDays.size}일 달림">${h}</div>`;
   }
 
   // 두 위젯 공통 틀 (Swift WidgetFrame과 같아요): 오른쪽 위 라벨 + 아래 가운데 RunView, 내용은 그 사이 가운데
@@ -414,8 +412,8 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
   function row(a,b,P){return `<div class="row"><span style="color:${P.s}">${a}</span><span style="color:${P.p}">${b}</span></div>`}
 
   function render(){
-    // 스탠바이·홈 화면은 경로 있는 러닝, Large의 지난 러닝만 경로 없는 러닝(예시 기록)
-    const P=pal.day, S=summary('today'), N=summary('mine'), H=S;
+    // 스탠바이·홈 화면 모두 경로 있는 더미 러닝
+    const P=pal.day, S=summary('today'), N=S, H=S;   // 전부 경로 있는 더미 데이터
     // 밤 화면: 같은 내용을 빨간 단색으로
     document.getElementById('w3').innerHTML=cumBody(pal.night,S);
     document.getElementById('w4').innerHTML=lastBody(pal.night,S);
@@ -449,15 +447,17 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
     const P=state.light?pal.light:pal.day;   // 홈 화면은 풀 컬러, 라이트·다크는 시스템 설정을 따라요
     const W=(w,h,inner)=>`<div class="hw${swapping?' swap':''}" style="width:${w}px;height:${h}px;background:${P.bg||'#0f0f12'}">${inner}</div>`;
     // 아이폰 홈 화면 크기(pt): 작은 162×162, 중간 342×162, 큰 342×358, 특대형 342×554 (iOS 27+)
-    const xk=Math.min(554/2/152,342/132,2);   // 특대형 한 줄 배율 (Swift와 같은 계산, 약 1.82)
+    // 큰 위젯 배율 2.25 (Swift runScale과 같아요). 특대형은 맨 위 라벨·맨 아래 로고가 가장자리에서 10×배율 (큰 위젯과 같은 방식)
+    // 두 칸(라벨 11.6 + 내용 100 + 로고 11.6) + 위아래 10 = 266.4 → 배율 = 554 / 266.4 ≈ 2.08 (Swift CombinedRunView와 같아요)
+    const LS=2.25, xk=Math.min(554/266.4,(342-50)/112,2.5), ck=xk*0.86;   // 칸·가장자리는 xk, 내용(글자·달력·별자리)은 ck로 조금 작게
     // 위젯마다 위에 제목·설명 (Swift configurationDisplayName·description과 같은 글, 위젯 추가 화면에 그대로 떠요)
-    const D={cum:['누적 러닝','이 달의 누적 러닝을 관리하세요.'],last:['지난 러닝','지난 러닝 기록을 관리하세요.'],dash:['RunView','누적 러닝과 지난 러닝을 함께 관리하세요.']};
+    const D={cum:['누적 러닝','이 달의 누적 러닝을 관리하세요.'],last:['지난 러닝','지난 러닝 기록을 관리하세요.'],dash:['RunView','이 달의 누적 러닝과 지난 러닝 기록을 함께 관리하세요.']};
     const c=(d,w,html)=>`<div class="wc" style="width:${w}px"><div class="wct">${D[d][0]}</div><div class="wcd">${D[d][1]}</div>${html}</div>`;
     const g=html=>`<div class="hg">${html}</div>`;
     const small=`<div class="hr" style="gap:18px">${c('cum',162,W(162,162,cell(0,0,162,162,1,cumBody(P,S))))}${c('last',162,W(162,162,cell(0,0,162,162,1,lastBody(P,S))))}</div>`;
     const medium=`<div class="hr">${c('dash',342,W(342,162,cell(0,0,171,162,1,cumBody(P,S,false))+cell(171,0,171,162,1,lastBody(P,S,false))+`<div class="bm w1bm" style="color:${P.s}">RunView</div>`))}</div>`;
-    const L1=c('cum',342,W(342,358,cell(0,0,342,358,2,cumBody(P,S)))),L2=c('last',342,W(342,358,cell(0,0,342,358,2,lastBody(P,N))));   // Large: 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽). 지난 러닝은 경로 없는 기록(트랙)
-    const xl=`<div class="hr">${c('dash',342,W(342,554,cell(0,13*xk,342,277,xk,cumBody(P,S,false))+cell(0,277-13*xk,342,277,xk,lastBody(P,S))))}</div>`;
+    const L1=c('cum',342,W(342,358,cell(0,0,342,358,LS,cumBody(P,S)))),L2=c('last',342,W(342,358,cell(0,0,342,358,LS,lastBody(P,N))));   // 큰 위젯 배율 LS   // Large: 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽). 지난 러닝은 경로 없는 기록(트랙)
+    const xl=`<div class="hr">${c('dash',342,W(342,554,cell(0,10*(xk-ck),342,143.2*xk,ck,cumBody(P,S,false))+cell(0,554-10*xk+10*ck-143.2*xk,342,143.2*xk,ck,lastBody(P,S))))}</div>`;
     // 가로가 넓으면(아이패드·듀오처럼) Small 오른쪽에 Medium, Large 두 개는 좌우로
     homeWide=document.getElementById('home').clientWidth>=HOME_WIDE;lastHome=[S,N];
     document.getElementById('homein').innerHTML=homeWide
@@ -510,6 +510,9 @@ body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(
   }
   addEventListener('resize',()=>movePills());
   render(); fitPhone();
+  // 웹 글꼴(Sora·Noto Sans KR)은 처음엔 대체 글꼴로 그렸다가 받아지면 바뀌어요. 글자 폭이 바뀌어 위젯 묶음 높이가 달라지므로
+  // 글꼴이 다 들어오면 크기를 한 번 더 맞춰요 (안 그러면 아래쪽이 겹치거나 빈 칸이 생겨요)
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitPhone();fitHome()});
 }
 </script>
 </body>

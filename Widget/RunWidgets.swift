@@ -64,8 +64,8 @@ struct StatsWidgetView: View {
     var body: some View {
         switch family {
         default:
-            // 큰 위젯은 작은 위젯을 그대로 2배로 (글꼴·칸·선 굵기를 같이 키워요)
-            let scale: CGFloat = family == .systemLarge ? 2 : 1
+            // 큰 위젯은 작은 위젯을 2.25배로 (글꼴·칸·선 굵기를 같이 키워요)
+            let scale: CGFloat = family == .systemLarge ? 2.25 : 1   // 큰 위젯은 내용을 2.25배로
             StatsView(summary: entry.summary, date: entry.date, palette: .make(mode, scheme), lastSync: entry.lastSync)
                 .padding(RunPalette.widgetPadding * scale)
                 .environment(\.runScale, scale)
@@ -83,7 +83,7 @@ struct LastRunWidgetView: View {
     var body: some View {
         switch family {
         default:
-            let scale: CGFloat = family == .systemLarge ? 2 : 1
+            let scale: CGFloat = family == .systemLarge ? 2.25 : 1   // 큰 위젯은 내용을 2.25배로
             LastRunView(run: entry.summary.lastRun, route: entry.lastRoute, date: entry.date,
                         palette: .make(mode, scheme), lastSync: entry.lastSync)
                 .padding(RunPalette.widgetPadding * scale)
@@ -154,7 +154,7 @@ struct RunDashboardWidget: Widget {
         }
         .configurationDisplayName("RunView")
         .contentMarginsDisabled()
-        .description("누적 러닝과 지난 러닝을 함께 관리하세요.")
+        .description("이 달의 누적 러닝과 지난 러닝 기록을 함께 관리하세요.")
         .supportedFamilies([.systemMedium, .systemExtraLarge])
     }
 }
