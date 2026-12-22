@@ -14,10 +14,7 @@ enum SharedStore {
     private enum Key {
         static let runs = "runs.v1"
         static let runsUpdatedAt = "runsUpdatedAt"
-        static let weather = "weather.v1"
-        static let latitude = "latitude"
-        static let longitude = "longitude"
-        static let morningHour = "morningHour"
+        static let routes = "routes.v1"
     }
 
     private static let encoder = JSONEncoder()
@@ -41,45 +38,16 @@ enum SharedStore {
         defaults.object(forKey: Key.runsUpdatedAt) as? Date
     }
 
-    // MARK: 날씨
+    // MARK: 경로 (최근 러닝 3개만, 기록당 최대 RouteMath.maxPoints개)
 
-    static func saveWeather(_ snapshot: WeatherSnapshot) {
-        guard let data = try? encoder.encode(snapshot) else { return }
-        defaults.set(data, forKey: Key.weather)
+    static func saveRoutes(_ routes: [RunRoute]) {
+        guard let data = try? encoder.encode(routes) else { return }
+        defaults.set(data, forKey: Key.routes)
     }
 
-    static func loadWeather() -> WeatherSnapshot? {
-        guard let data = defaults.data(forKey: Key.weather) else { return nil }
-        return try? decoder.decode(WeatherSnapshot.self, from: data)
-    }
-
-    // MARK: 위치 (앱이 저장, 위젯이 날씨 받을 때 사용)
-
-    static func saveCoordinate(latitude: Double, longitude: Double) {
-        defaults.set(latitude, forKey: Key.latitude)
-        defaults.set(longitude, forKey: Key.longitude)
-    }
-
-    /// 저장된 위치가 없으면 대구 중심 좌표를 기본값으로 써요.
-    static var coordinate: (latitude: Double, longitude: Double) {
-        if defaults.object(forKey: Key.latitude) != nil {
-            return (defaults.double(forKey: Key.latitude), defaults.double(forKey: Key.longitude))
-        }
-        return (35.8714, 128.6014)
-    }
-
-    static var hasSavedCoordinate: Bool {
-        defaults.object(forKey: Key.latitude) != nil
-    }
-
-    // MARK: 설정
-
-    /// 보여줄 "아침" 시각 (기본 7시)
-    static var morningHour: Int {
-        get {
-            let v = defaults.integer(forKey: Key.morningHour)
-            return (4...11).contains(v) ? v : 7
-        }
-        set { defaults.set(newValue, forKey: Key.morningHour) }
+    static func loadRoutes() -> [RunRoute] {
+        guard let data = defaults.data(forKey: Key.routes),
+              let routes = try? decoder.decode([RunRoute].self, from: data) else { return [] }
+        return routes
     }
 }

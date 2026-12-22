@@ -3,189 +3,539 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>러닝 스탠바이 위젯 미리보기</title>
-<meta name="claude:search" content="아이폰 스탠바이 가로 화면에 뜨는 러닝 위젯 두 개를 더미 데이터로 재현한 미리보기. 러닝 전 누적 거리와 아침 날씨, 러닝 후 오늘 기록, 어두운 곳의 빨간 야간 모드를 버튼으로 바꿔 볼 수 있어요. 검은 휴대폰 화면 안에 큰 숫자 위젯이 좌우로 놓인 모습이에요.">
+<title>RunView 위젯 미리보기</title>
+<meta name="claude:search" content="아이폰 18 프로를 가로로 눕힌 스탠바이 화면에 뜨는 러닝 위젯 두 개를 더미 데이터로 재현한 미리보기. 왼쪽은 이번 달 누적 거리, 오른쪽은 지난 러닝의 GPS 경로와 거리·시간·페이스. 앱 화면의 경로 애니메이션과 어두운 곳의 빨간 야간 모드도 볼 수 있어요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 조용한 밤 침대 옆, 충전 중인 폰 하나
    IDEA: 스탠바이 화면 그 자체 — 검은 유리 위 큰 숫자
-   PICTURE: 가로로 눕힌 아이폰, 안에 위젯 두 개 (SwiftUI와 같은 배치·크기 비율)
-   COLOUR and TYPE: 검정 바탕, 흰 숫자, 러닝 초록 포인트, 밤엔 #FF3B30 빨강 / 둥근 숫자(Nunito) + Noto Sans KR
+   PICTURE: 충전 중 가로로 눕힌 아이폰 18 프로(6.3인치, 2622×1206, 왼쪽 다이내믹 아일랜드), 안에 위젯 두 개 (SwiftUI와 같은 배치·크기 비율)
+   COLOUR and TYPE: 검정 바탕, 흰 숫자, 진한 호박색(#E0A100) 포인트, 밤엔 #FF3B30 빨강 / 스트라바 기록 화면 같은 넓은 기하 글꼴(Sora, 앱은 SF Pro Expanded) + 한글 Noto Sans KR
    LAYOUT: 제목 한 줄 → 폰 → 모드 버튼 → 규칙 표 */
-:root{color-scheme:dark;--bg:#0b0b0d;--ink:#f2f2f4;--mute:#9a9aa3;--line:#26262c;--btn:#18181c;--on:#2a2a31}
+:root{color-scheme:light;--bg:#ffffff;--ink:#1c1c1f;--mute:#6b6b74;--line:#e2e2e6;--btn:#f2f2f5;--on:#ffffff}  /* 라이트면 페이지 바탕 흰색, 다크면 아래 body.dk */
+body.dk{color-scheme:dark;--bg:#0b0b0d;--ink:#f2f2f4;--mute:#9a9aa3;--line:#26262c;--btn:#18181c;--on:#2a2a31}
+body.dk .hw,body.dk .lock{box-shadow:0 0 0 1px #24242a,0 4px 14px rgba(0,0,0,.5)}
+body.dk .pp{border-color:#2c2c30;box-shadow:0 4px 14px rgba(0,0,0,.5)}  /* 기기 테두리: 한 줄만, 그림자 대신 실제 테두리라 모서리에 흰 틈이 안 생겨요 (다크에선 조금 밝게) */
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1100px;margin:0 auto}
+/* 전체를 가운데에: 넓으면 708(위젯 342 두 줄 + 간격 24), 좁으면 342 폭 기둥을 페이지 가운데에 두고, 제목은 그 기둥 왼쪽에 맞춰요 */
+.band{container-type:inline-size;display:flex;flex-direction:column;align-items:center}
+.band>*{width:708px;max-width:100%}
+@container (max-width:707px){.band>*{width:342px}}
 h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 24px;font-size:15px}
-.phone{position:relative;background:#000;border-radius:clamp(28px,5vw,56px);padding:clamp(14px,3vw,34px) clamp(26px,6vw,70px);
-  box-shadow:0 0 0 2px #2c2c30,0 0 0 9px #111114,0 30px 80px rgba(0,0,0,.6);aspect-ratio:19.5/9;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,40px);align-items:center}
-.phone::before{content:"";position:absolute;left:10px;top:50%;width:6px;height:70px;margin-top:-35px;border-radius:4px;background:#1b1b1f}
+.phone{position:relative;isolation:isolate;aspect-ratio:2760/1350;width:342px;max-width:100%;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;
+  padding:calc(2.609% + 12px) calc(2.5% + 24px)}   /* 테두리는 애플 디자인 리소스의 iPhone 18 Pro 실버 가로 이미지(2760×1350, 화면 2622×1206은 왼쪽 69·위 72px 안쪽). 다이내믹 아일랜드도 이미지에 있어요 */
+.phone::before{content:"";position:absolute;left:2%;right:2%;top:4.6%;bottom:4.6%;background:#000;z-index:-1;border-radius:6.23%/13.46%}   /* 화면(검정). 테두리 이미지 밑으로 조금 더 넓게 깔아서 좌우·위아래 가장자리에 흰 틈이 안 보이게. 모서리 반지름 165px(이미지 기준)이라 기기 밖으로는 안 삐져나와요 */
+.phone::after{content:"";position:absolute;inset:0;background:url(bezel-iphone-18-pro-silver-landscape.png) center/100% 100% no-repeat;pointer-events:none;z-index:1}   /* 기기 테두리를 위에 겹쳐 화면 모서리를 둥글게 가려요 */
 .slot{position:relative;justify-self:center;width:120px;height:120px}
-.w{position:absolute;left:0;top:0;width:170px;height:170px;padding:16px;transform-origin:0 0;display:flex;flex-direction:column;font-family:"Noto Sans KR",system-ui,sans-serif}
+/* 잠금화면 (세로 아이폰 18 프로). 잠금화면 위젯은 시스템이 흰색 단색으로 칠해요 */
+.lock{position:relative;width:342px;max-width:100%;margin-inline:0;border-radius:28px;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.10);overflow:hidden;color:#fff;text-align:center;
+  background:#0f0f12;padding:18px 0 22px;box-sizing:border-box}  /* 잠금화면 중 위젯이 있는 윗부분만 잘라 보여줘요 */
+.lock[hidden]{display:none}
+.lk-in{display:flex;gap:6px;justify-content:center;align-items:center;font:600 15px/1.2 Sora,"Noto Sans KR",sans-serif;color:rgba(255,255,255,.85)}
+.lk-in svg{width:15px;height:15px}
+.lk-time{font:700 86px/1 Sora,sans-serif;letter-spacing:-3px;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.lk-row{display:flex;gap:12px;justify-content:center;padding:0 18px}
+.lk-rect{flex:1;max-width:142px;height:66px;display:flex;align-items:center;gap:6px;text-align:left;font-family:Sora,"Noto Sans KR",sans-serif;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lock.lt{color:#16181a;background:#fff}  /* 잠금 화면 배경: 홈 화면 위젯 바탕과 같은 색 (라이트 #fff, 다크 #0f0f12) */.lock.lt .lk-in{color:rgba(0,0,0,.7)}.lock.lt .lk-rect small{color:rgba(0,0,0,.6)}
+.lk-rect .c{flex:1;min-width:0}.lk-rect small{display:block;font-size:10px;font-weight:600;color:rgba(255,255,255,.7)}.lk-rect b{display:block;font-size:15px}
+.lk-rect .x{font-size:10px;font-weight:600}.lk-rect{position:relative}.lk-rect .lkbm{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font-size:9px;font-weight:700}  /* RunView는 아래 가운데 */.lk-rect b.v{font-size:12px;line-height:1.05}
+.lsts{flex:none;height:84%;align-self:center;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+.lst{line-height:1}.lst span{display:block;font-size:6px;font-weight:600;opacity:.65;margin-bottom:1px}.lst b{font-size:9px;font-weight:700}
+.lpic{flex:1;height:100%;display:flex;align-items:center;justify-content:center;padding-top:8px}
+.lk-rect .lkday{position:absolute;top:-2px;right:0;font-size:9px;font-weight:600;opacity:.7}  /* 거리·페이스·시간 같은 글꼴 */
+.mini .cal{width:56px;grid-template-columns:repeat(7,8px);row-gap:0}.mini .cal span{height:8px}.mini .cal i{width:5px;height:5px}
+.w{position:absolute;left:0;top:0;width:170px;height:170px;padding:10px;transform-origin:0 0;display:flex;flex-direction:column;font-family:Sora,"Noto Sans KR",system-ui,sans-serif}
 .lab{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;line-height:1.2}
 .lab svg{width:14px;height:14px;flex:none}
-.big{display:flex;align-items:baseline;gap:3px;font-family:Nunito,ui-rounded,system-ui,sans-serif;font-weight:800;line-height:1;margin-top:4px;white-space:nowrap}
-.big b{font-size:54px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.big{display:flex;justify-content:center;align-items:baseline;gap:3px;font-family:Sora,sans-serif;font-weight:700;line-height:1;margin-top:4px;white-space:nowrap}
+.big b{font-size:46px;font-weight:700;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
 .big i{font-style:normal;font-size:18px}
 .sp{flex:1}
 .row{display:flex;justify-content:space-between;font-size:15px;font-weight:700;line-height:1.35;white-space:nowrap}
-.row span:last-child{font-family:Nunito,ui-rounded,sans-serif;font-variant-numeric:tabular-nums}
+.row span:last-child{font-family:Sora,sans-serif;font-variant-numeric:tabular-nums}
 .foot{font-size:11px;font-weight:500;margin-top:2px;white-space:nowrap}
 .msg{font-size:14px;font-weight:700;line-height:1.4}
+.cum2{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.n2{font:700 13px/1 Sora,sans-serif;   /* 오른쪽 위젯 숫자(.st b)와 같은 글꼴 */font-variant-numeric:tabular-nums;white-space:nowrap}
+.n2 i{font:600 12px/1 Sora,sans-serif;font-style:normal;letter-spacing:0}
+.cum2 .cal{width:112px;grid-template-columns:repeat(7,16px);row-gap:0}.cum2 .cal span{height:16px}.cum2 .cal i{width:10px;height:10px}   /* 칸 16×16 정사각형, 7칸 = 112 = 공통 내용 너비 */
+.cum{display:flex;gap:6px;flex:1;min-height:0;align-items:center}
+.cl{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-width:0}
+.cl .n{position:relative;font-family:Sora,sans-serif;font-size:30px;font-weight:700;line-height:1;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl .u{position:absolute;left:0;right:0;top:100%;margin-top:4px;font:600 12px/1.2 Sora,"Noto Sans KR",sans-serif;letter-spacing:0}.cl .k{font-size:10px;font-weight:500;white-space:nowrap}.cl .v{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cw{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ml{font:600 12px/1.2 Sora,"Noto Sans KR",sans-serif;white-space:nowrap}  /* "km"(.u)와 같은 글꼴·간격 */
+.cal{width:72px;flex:none;display:grid;grid-template-columns:repeat(7,1fr);row-gap:3px;align-content:center}
+.cal span{height:12px;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:600}
+.cal i{display:block;width:8.5px;height:8.5px;box-sizing:border-box;border-radius:50%}
+.lr2{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sts{flex:none;display:flex;flex-direction:column}
+.lr2 .lr{flex:none;margin:0}
+.lone{flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center}.lone .lr{margin:0}  /* 경로 없음: 흩뿌린 별 다섯 개를 경로 칸 정가운데 */
+.trk{flex:1;align-self:stretch;margin-right:-20px;display:flex;align-items:center;justify-content:center}  /* 트랙 칸은 오른쪽 여백으로 20px 더 나가고, 그 안 정가운데 (Swift TrackView trailing -20) */
+.trk .lr{position:relative;top:3px}  /* 시작 쪽(아래)은 흐리고 끝 쪽(위)은 진해서 눈에는 위로 떠 보여요. 밝기 기준 중심을 위젯 상하 가운데에 맞춰요 (Swift offset y 3) */
+.lr{flex:1;min-height:0;margin:4px 0;display:block;overflow:visible}
+.lr.pop{animation:pop 1.6s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+/* 별자리가 뜨는 효과: 별은 하나씩 반짝이며 커지고, 별 사이 선은 앞 별에서 다음 별로 그어져요 (한 번만) */
+.cs{transform-box:fill-box;transform-origin:center;animation:starIn .45s cubic-bezier(.2,1.6,.4,1) both}
+.cl{stroke-dasharray:1;stroke-dashoffset:1;animation:lineIn .35s ease-out forwards}
+@keyframes starIn{from{opacity:0;transform:scale(0)}60%{opacity:1}to{opacity:1;transform:scale(1)}}
+@keyframes lineIn{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.cs,.cl{animation:none;stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.lr.pop,.swap{animation:none}.seg .pill,.seg button{transition:none}}
+.lk{display:flex;justify-content:center;align-items:baseline;gap:3px;font-family:Sora,sans-serif;line-height:1;white-space:nowrap}
+.lk b{font-size:22px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.lk i{font-style:normal;font-size:13px;font-weight:600}
+.ls{text-align:center;font-size:13px;font-weight:600;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plc{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap}
+.plc svg{width:10px;height:10px;flex:none}.plc small{font-size:11px;font-weight:500}
+.tb{font-family:Sora,sans-serif;font-size:58px;font-weight:500;line-height:1.05;letter-spacing:-2px;white-space:nowrap}
+.wi svg{width:18px;height:18px;display:block}.wi{margin-bottom:2px}
+.cond{font-size:14px;font-weight:600;line-height:1.35;white-space:nowrap}
 .tw{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.tw b{font-family:Nunito,ui-rounded,sans-serif;font-size:50px;font-weight:800;line-height:1.05;letter-spacing:-1px}
+.tw b{font-family:Sora,sans-serif;font-size:44px;font-weight:700;line-height:1.05;letter-spacing:-1.5px}
 .tw em{font-style:normal;font-size:15px;font-weight:700}
-.chips{display:flex;gap:10px;font-size:15px;font-weight:700;white-space:nowrap;font-family:Nunito,"Noto Sans KR",sans-serif}
+.chips{display:flex;gap:10px;font-size:15px;font-weight:700;white-space:nowrap;font-family:Sora,"Noto Sans KR",sans-serif}
 .chips span{display:flex;align-items:center;gap:3px}.chips svg{width:15px;height:15px}
 .ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:28px 0 8px}
-.seg{display:inline-flex;flex-wrap:wrap;background:var(--btn);border:1px solid var(--line);border-radius:14px;padding:4px}
-.seg button{appearance:none;border:0;background:transparent;color:var(--mute);font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--on);color:var(--ink)}
-.seg button:focus-visible{outline:2px solid #7ddf9a;outline-offset:2px}
-.clock{color:var(--mute);font-size:14px}
+.seg{position:relative;display:inline-flex;flex-wrap:wrap;background:var(--btn);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{position:relative;z-index:1;transition:color 250ms cubic-bezier(0.22,1,0.36,1);appearance:none;border:0;background:transparent;color:var(--mute);font:600 15px Sora,"Noto Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed=true]{color:var(--ink)}
+/* 탭 슬라이딩: 선택된 버튼 뒤 알약이 미끄러지며 크기를 바꿔요 (250ms, 공통 커브) */
+.seg .pill{position:absolute;left:0;top:4px;height:44px;border-radius:10px;background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform 250ms cubic-bezier(0.22,1,0.36,1),width 250ms cubic-bezier(0.22,1,0.36,1)}
+.seg .pill.now{transition:none}
+/* 라이트·다크 전환 때 위젯이 살짝 작게·흐리게 있다가 또렷해져요 (0.97 · 3px 블러 → 원래, 300ms) */
+@keyframes swapIn{from{opacity:0;transform:perspective(1000px) scale(.97);filter:blur(3px)}to{opacity:1;transform:perspective(1000px);filter:blur(0)}}
+.swap{animation:swapIn 300ms cubic-bezier(0.22,1,0.36,1) both}
+/* 텍스트 리빌 (고퀄 트랜지션 13번): 권한 요청 화면이 보이면 줄마다 12px 아래·3px 블러에서 500ms 동안 올라와요 (다음 줄 40ms 늦게) */
+.rv{opacity:0;transform:translateY(12px);filter:blur(3px)}
+.rv.in{opacity:1;transform:none;filter:none;transition:opacity 500ms cubic-bezier(0.22,1,0.36,1),transform 500ms cubic-bezier(0.22,1,0.36,1),filter 500ms cubic-bezier(0.22,1,0.36,1)}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}}
+.seg button:focus-visible{outline:2px solid #e0a100;outline-offset:2px}
 .note{color:var(--mute);font-size:13px;margin:6px 0 0}
 h2{font-size:20px;margin:36px 0 10px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:500}
-@media(max-width:600px){.phone{border-radius:24px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+
 @media(prefers-reduced-motion:no-preference){.w{transition:color .4s}}
+.bm{font:700 8px/1 Sora,sans-serif;letter-spacing:.02em;text-align:center;white-space:nowrap}
+.w1bm{position:absolute;left:0;right:0;bottom:10px}  /* 두 위젯 공통: 아래 가운데 */
+.wbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:16px 0}
+.box{width:112px;height:100px;display:flex;flex-direction:column;justify-content:center}  /* 두 위젯 내용 영역이 같아요 (Swift WidgetFrame.content) */  /* 두 위젯 공통: 라벨·로고 자리를 위아래 16px 비움 */  /* 누적 위젯: 겹쳐 올려 가운데 정렬 유지 */
+.day{position:absolute;top:10px;right:10px;font:600 11px/1.2 Sora,"Noto Sans KR",sans-serif;white-space:nowrap}
+.st{text-align:center;line-height:1;white-space:nowrap}.st+.st{margin-top:0}
+.sts{height:100px;justify-content:space-between}  /* 세 묶음이 공통 칸 높이(=누적 숫자 위 ~ 달력 아래)를 꽉 채워요 */
+.st span{display:block;font:600 8px/1.2 Sora,"Noto Sans KR",sans-serif;margin-bottom:2px}
+.st b{font:700 13px/1 Sora,sans-serif;font-variant-numeric:tabular-nums}  /* 누적 위젯의 "12월"처럼 오른쪽 위 */
+.home{position:relative;overflow:visible}
+.homein{position:absolute;left:0;top:0;width:720px;transform-origin:0 0;display:flex;flex-direction:column;gap:24px}
+.hl{font:600 15px/1.2 "Noto Sans KR",sans-serif;color:var(--ink);margin:8px 0 -12px}.pg>.hl{text-align:center}
+.hr{display:flex;gap:24px}
+.hw{position:relative;flex:none;overflow:hidden;border-radius:22px;background:#0f0f12;box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.10)}  /* 흰 바탕 위에 살짝 뜬 그림자 */
+.hw .w{position:absolute}
+.rt{position:absolute;left:114px;top:36px;width:40px;height:40px;z-index:-1;overflow:visible;pointer-events:none}
+.logo{font:700 clamp(30px,5vw,44px)/1 Sora,sans-serif;letter-spacing:.02em;margin:0 0 28px}
+.phones{display:flex;flex-wrap:wrap;gap:24px}   /* 가로가 넓으면(아이패드·듀오처럼) 주간·야간이 좌우로, 좁으면 위아래로 */
+.pg,.hg{display:flex;flex-direction:column;gap:24px}.hrow{display:flex;gap:24px}
+#homein .hr,#homein .hrow{align-items:flex-end}
+.wc{display:flex;flex-direction:column;align-items:center}.wct{font-size:15px;font-weight:700;text-align:center;line-height:1.3}.wcd{font-size:12px;color:var(--mute);text-align:center;line-height:1.4;margin:3px 0 10px}
+
+/* 권한 요청 흐름: 세로 아이폰(1206×2622) 안에 390pt 화면을 그려 0.41배로 줄여요 */
+.perm{display:flex;flex-wrap:wrap;gap:24px;--ppw:220}   /* 넓으면 세 장이 한 줄(220×3 + 24×2 = 708), 좁으면 한 장씩 크게 */
+@container (max-width:707px){.perm{--ppw:342}}
+.perm>div{display:flex;flex-direction:column;gap:12px}
+.pp{width:calc(var(--ppw)*1px);aspect-ratio:1206/2622;border-radius:calc(var(--ppw)*.15px);overflow:hidden;position:relative;border:4px solid #1c1c1f;background:var(--pbg);box-shadow:0 4px 14px rgba(0,0,0,.18);--pbg:#fff;--pfg:#121214;--pmu:#6b6b74;--pcard:#f2f2f7;--pline:#e1e1e6}
+body.dk .pp{--pbg:#000;--pfg:#f2f2f4;--pmu:#9a9aa3;--pcard:#1c1c1e;--pline:#2c2c2e}
+.ps{position:absolute;left:0;top:0;width:390px;height:848px;transform:scale(calc((var(--ppw) - 8)/390));transform-origin:0 0;background:var(--pbg);color:var(--pfg);font-family:"Noto Sans KR",Sora,sans-serif}
+.ob{position:absolute;inset:0;display:flex;flex-direction:column;gap:26px;padding:70px 28px 44px}
+.ob .sp{flex:1}
+.ob-logo{font:700 40px/1 Sora,sans-serif;letter-spacing:.02em;text-align:center}
+.ob-lead{font-size:20px;font-weight:700;line-height:1.35}
+.ob-row{display:flex;gap:14px;align-items:flex-start}.ob-row svg{flex:none;margin-top:2px}
+.ob-row b{display:block;font-size:15px;margin-bottom:4px}.ob-row span{display:block;font-size:13px;line-height:1.45;color:var(--pmu)}
+.ob-note{font-size:13px;line-height:1.45;color:var(--pmu);margin-top:-10px}
+.ob-btn{position:relative;color:var(--pfg);border-radius:26px;text-align:center;font:700 17px/52px "Noto Sans KR",sans-serif;   /* 색 없는 리퀴드 글래스 (iOS 26 .glass): 투명한 유리, 위쪽 빛 반사, 가장자리 하이라이트 */
+  background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.18) 100%),rgba(120,120,128,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,0,0,.06),inset 0 0 0 1px rgba(255,255,255,.35),0 0 0 .5px rgba(0,0,0,.1),0 6px 16px rgba(0,0,0,.08)}
+body.dk .ob-btn{background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 50%,rgba(255,255,255,.06) 100%),rgba(120,120,128,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.4)}
+.ob-btn::after{content:"";position:absolute;left:14%;right:14%;top:3px;height:40%;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0));pointer-events:none}
+.hk{position:absolute;inset:44px 0 0;background:var(--pcard);border-radius:14px 14px 0 0;padding:0 18px}
+.hk-bar{display:flex;justify-content:space-between;align-items:center;height:54px;font-size:16px;color:#0a84ff}.hk-bar b{color:var(--pfg);font-size:17px}.hk-bar .off{color:var(--pmu)}
+.hk-icon{width:64px;height:64px;margin:14px auto 12px;border-radius:15px;background:#fff;color:#121214;box-shadow:0 0 0 1px rgba(0,0,0,.08);font:800 11.5px/64px Inter,Sora,sans-serif;letter-spacing:-.1px;text-align:center}  /* 앱 아이콘: 흰 바탕에 검은 RunView (App/Assets.xcassets AppIcon과 같아요) */
+.sp-logo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 40px/1 Sora,sans-serif;letter-spacing:.02em}  /* 시작 화면: 가운데 RunView만 */
+.hk-msg{text-align:center;font-size:15px;font-weight:600;line-height:1.4;margin:0 10px}
+.hk-all{color:#0a84ff;font-size:15px;margin:22px 0 6px}
+.hk-h{font-size:12px;color:var(--pmu);margin:14px 0 6px}
+.hk-list{background:var(--pbg);border-radius:12px;overflow:hidden}
+.hk-list div{display:flex;justify-content:space-between;align-items:center;padding:0 14px;height:46px;font-size:15px;border-top:1px solid var(--pline)}.hk-list div:first-child{border-top:0}
+.tg{display:block;width:46px;height:28px;border-radius:14px;background:var(--pline);position:relative}.tg::after{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hk-why{font-size:14px;line-height:1.45}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="band">
-  <h1>러닝 스탠바이 위젯 미리보기</h1>
-  <p class="sub">충전 중 가로로 눕힌 아이폰. 왼쪽은 러닝 거리, 오른쪽은 아침 날씨예요.</p>
+  <h1 class="logo" aria-label="RunView">RunView</h1>   <!-- 위젯 안 RunView 로고와 같은 글꼴, 크게 -->
 
-  <div class="phone" id="phone" role="img" aria-label="스탠바이 화면 미리보기">
+
+  <!-- 스탠바이: 충전 중 가로로 눕힌 아이폰, 작은 위젯 두 개 좌우 -->
+  <!-- 위: 낮(풀 컬러), 아래: 밤(어두운 곳에서 스탠바이가 빨간 단색으로 바꾼 모습) -->
+  <div class="phones">
+  <div class="pg"><div class="hl">주간 모드</div>
+  <div class="phone" id="phone" role="img" aria-label="스탠바이 화면 미리보기 (낮)">
     <div class="slot" id="s1"><div class="w" id="w1"></div></div>
     <div class="slot" id="s2"><div class="w" id="w2"></div></div>
+  </div></div>
+  <div class="pg"><div class="hl">야간 모드</div>
+  <div class="phone" id="phone2" role="img" aria-label="스탠바이 화면 미리보기 (밤)">
+    <div class="slot" id="s3"><div class="w" id="w3"></div></div>
+    <div class="slot" id="s4"><div class="w" id="w4"></div></div>
+  </div></div>
   </div>
 
-  <div class="ctl">
-    <div class="seg" role="group" aria-label="러닝 상태">
-      <button id="b-before" aria-pressed="true">러닝 전</button>
-      <button id="b-after" aria-pressed="false">러닝 후</button>
-      <button id="b-twice" aria-pressed="false">하루 2번</button>
-      <button id="b-none" aria-pressed="false">기록 없음</button>
-    </div>
-    <div class="seg" role="group" aria-label="시간대">
-      <button id="b-day" aria-pressed="true">낮</button>
-      <button id="b-night" aria-pressed="false">밤 (야간 모드)</button>
-    </div>
-    <span class="clock" id="clock"></span>
-  </div>
-  <p class="note">더미 데이터예요 (12월 11일 금요일 기준). 앱에서는 HealthKit 운동 기록과 Open-Meteo 날씨로 바뀌어요. '밤'은 어두운 곳에서 스탠바이가 빨간 단색으로 바꾼 모습을 흉내 낸 거예요.</p>
+  <!-- 홈 화면 위젯 (Widget/RunWidgets.swift): 작은·큰 = 지난 러닝·누적 각각, 중간·특대형 = RunView 한 위젯에 둘 다.
+       큰 위젯은 작은 위젯을 그대로 2배(Swift runScale 2), 특대형은 한 줄을 1.25배로 -->
+  <div class="home" id="home" style="margin-top:44px"><div class="homein" id="homein"></div></div>
 
-  <h2>화면이 바뀌는 규칙</h2>
-  <table class="stack">
-    <thead><tr><th>상황</th><th>왼쪽 (거리)</th><th>오른쪽 (날씨)</th></tr></thead>
-    <tbody>
-      <tr><td>아침 10시 전, 아직 안 뜀</td><td>이번 달 누적 + 이번 주</td><td>오늘 아침 우선</td></tr>
-      <tr><td>오늘 뛴 뒤</td><td>오늘 거리·시간·페이스·심박</td><td>내일 아침 우선</td></tr>
-      <tr><td>10시 이후</td><td>누적 또는 오늘 기록</td><td>내일 아침 우선</td></tr>
-      <tr><td>어두운 방</td><td>스탠바이 야간 모드가 빨간 단색으로 바꿈</td><td>같음</td></tr>
-      <tr><td>하루에 여러 번 뜀</td><td>오늘 합계 (거리·시간 더하고 심박은 평균)</td><td>내일 아침 우선</td></tr>
-      <tr><td>앱을 한 번도 안 염</td><td>건강 데이터 연결 안내</td><td>날씨 없음 안내</td></tr>
-      <tr><td>자정</td><td>오늘 기록 → 누적으로</td><td>새 날 기준</td></tr>
-    </tbody>
-  </table>
+  <!-- 처음 실행할 때 권한 받는 흐름 (App/ContentView.swift OnboardingView). 애플 HIG 권한 요청 전 화면 규칙: 필요한 권한(건강)만, 버튼 하나 '계속', 닫기·취소 없음. 1은 처음 잠깐 RunView만 뜨는 시작 화면, 2는 권한 안내 (그다음 건강 권한 창은 iOS가 띄워요) -->
+  <h2>권한 요청</h2>
+  <div class="perm">
+    <div><div class="hl">1. 시작 화면</div>
+    <div class="pp"><div class="ps"><div class="ob">   <!-- 앱 안내와 같은 배치에서 RunView만 보여요: 로고 위치가 두 화면에서 같아요 -->
+        <div class="sp"></div>
+        <div class="ob-logo">RunView</div>
+        <div class="ob-row" style="visibility:hidden"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><div><b>건강 데이터 접근</b><span>건강 데이터에 러닝 기록으로 이 달의 누적 러닝과 지난 러닝 기록을 관리하세요.</span></div></div>
+        <div class="sp"></div>
+        <div class="ob-btn" style="visibility:hidden">계속</div>
+      </div></div></div></div>
+
+    <div><div class="hl">2. 앱 안내</div>
+    <div class="pp"><div class="ps"><div class="ob">
+        <div class="sp"></div>
+        <div class="ob-logo">RunView</div>
+        <div class="ob-row rv"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><div><b>건강 데이터 접근</b><span>건강 데이터에 러닝 기록으로 이 달의 누적 러닝과 지난 러닝 기록을 관리하세요.</span></div></div>
+        <div class="sp"></div>
+        <div class="ob-btn rv" style="transition-delay:40ms">계속</div>
+      </div></div></div></div>
+  </div>
+
 </div>
 
 <script>
 {
-  // ---- SampleData.swift 와 같은 더미 데이터 ----
-  const runs=[[1,8.2,46,152],[3,5.0,27,148],[5,12.4,70,155],[8,6.1,34,150],[10,10.0,56,154],[13,5.3,29,147]];
-  const todayRun=[0,7.4,39.6,156], eveningRun=[0,3.0,17.5,148];
-  const dayOfMonth=11, weekday=5; // 금요일(월=1)
-  const mornings={today:{t:-2,f:-6,w:3.1,p:10,c:1},tomorrow:{t:1,f:-3,w:4.2,p:30,c:3}};
-  const state={mode:'before',night:false}; // before | after | twice | none
+  // ---- SampleData.swift 와 같은 더미 데이터. 날짜는 실제 오늘 기준 ----
+  // [며칠 전, km, 분]
+  const runs=[[1,8.2,46],[3,5.0,27],[5,12.4,70],[8,6.1,34],[10,10.0,56],[13,5.3,29]];
+  const todayRun=[0,7.4,39.6];
+  // 예시 경로 (만든 모양, 출발점 기준 미터). 실제 기록이 아니에요
+  const route=[[54,0],[82,72],[76,144],[40,210],[-14,269],[-77,318],[-145,360],[-216,394],[-294,419],[-380,430],[-471,424],[-561,403],[-644,371],[-718,336],[-786,308],[-855,292],[-937,289],[-1036,294],[-1151,297],[-1268,289],[-1371,263],[-1443,221],[-1473,167],[-1463,111],[-1425,60],[-1376,19],[-1331,-14],[-1298,-43],[-1278,-72],[-1262,-105],[-1240,-141],[-1207,-179],[-1161,-217],[-1105,-254],[-1043,-292],[-978,-335],[-907,-382],[-826,-432],[-733,-476],[-631,-507],[-528,-515],[-435,-498],[-365,-457],[-322,-401],[-302,-341],[-290,-287],[-271,-242],[-231,-204]];
+  // 경로가 없을 때 대신 그리는 400m 트랙 (Swift RouteMath.trackLane): 직선 84.39m, 1레인 반지름 36.5m.
+  // 관중석에서 비스듬히 내려다본 모양: 땅 위 트랙을 45° 돌리고, 위아래를 절반으로 눌러요(내려다본 각도). 먼 쪽은 조금 작게(원근)
+  const STOP=18,trackProject=(x,z)=>{const yaw=-45*Math.PI/180,c=Math.cos(yaw),sn=Math.sin(yaw),X=x*c-z*sn,Z=x*sn+z*c,q=1/(1+Z*0.003);return [X*q,Z*0.5*q]};
+  const trackLane=(off=0)=>{const r=36.5+off,hf=84.39/2,n=32,g=[];
+    for(let i=0;i<=8;i++)g.push([-hf+i/8*2*hf,-r]);                                   // 앞 직선 →
+    for(let i=1;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI;g.push([hf+r*Math.cos(a),r*Math.sin(a)])}   // 오른쪽 곡선
+    for(let i=1;i<=8;i++)g.push([hf-i/8*2*hf,r]);                                     // 뒤 직선 ←
+    // 왼쪽 곡선은 출발점 조금 앞에서 멈춰요 (가장 흐린 시작과 가장 진한 끝이 맞닿지 않게)
+    for(let i=1;i<=n-STOP;i++){const a=Math.PI/2+i/n*Math.PI;g.push([-hf+r*Math.cos(a),r*Math.sin(a)])}
+    return g.map(([x,z])=>trackProject(x,z))};
+  // 처음·끝 절단면 방향 (Swift RouteMath.trackCuts): 땅 위에서 레인을 가로지르는 선을 같은 각도로 내려다본 방향. 화면 좌표(아래 +y)로
+  const trackCuts=(()=>{const r=36.5,hf=84.39/2,n=32,ae=Math.PI/2+(n-STOP)/n*Math.PI;
+    const dir=(x,z,dx,dz)=>{const a=trackProject(x-dx,z-dz),b=trackProject(x+dx,z+dz);return [b[0]-a[0],-(b[1]-a[1])]};
+    return [dir(-hf,-r,0,1),dir(-hf+r*Math.cos(ae),r*Math.sin(ae),Math.cos(ae),Math.sin(ae))]})();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  // 실제 오늘 날짜 (위젯도 기기의 현재 날짜를 써요)
+  const now=new Date(), year=now.getFullYear(), monthNo=now.getMonth()+1, dayOfMonth=now.getDate();
+  const weekday=(now.getDay()+6)%7+1;                                  // 월=1 … 일=7
+  const daysInMonth=new Date(year,monthNo,0).getDate();
+  const leadDays=new Date(year,monthNo-1,1).getDay();            // 1일 앞 빈칸 (일요일 시작: 일 0 … 토 6)
+  // 라이트·다크는 처음에 시스템 설정을 따르고, 시스템 설정이 바뀌면 자동으로 따라 바뀌어요 
+  const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+  const state={light:!darkMQ.matches};   // light: 홈 화면·잠금 화면 라이트 모드 (스탠바이는 늘 다크) // today(경로 있음, 예시) | mine(경로 없음, 예시)
+  let lastShown=null; // 위젯에 마지막으로 보인 러닝 (바뀔 때만 경로가 나타나는 효과)
 
-  const pal={day:{p:'#ffffff',s:'rgba(255,255,255,.62)',t:'rgba(255,255,255,.38)',a:'#38e67a'},
-             night:{p:'#ff3b30',s:'rgba(255,59,48,.62)',t:'rgba(255,59,48,.38)',a:'#ff3b30'}};
-
+  const pal={day:{p:'#ffffff',s:'rgba(255,255,255,.62)',t:'rgba(255,255,255,.38)',a:'#e0a100'},
+             night:{p:'#ff5a4f',s:'rgba(255,90,79,.86)',t:'rgba(255,90,79,.6)',a:'#ff5a4f'},   // 야간: 대비를 올린 빨강 (보조 글씨도 더 진하게)
+             // 라이트 모드 (Swift RunPalette.light): 흰 바탕, 검은 글씨, 시그니처 진한 호박색 그대로
+             light:{p:'#121214',s:'rgba(0,0,0,.55)',t:'rgba(0,0,0,.28)',a:'#e0a100',light:true,bg:'#ffffff'}};
   const ic={
-    run:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14" cy="4" r="2.2"/><path d="M10.5 8.2l3.6-.9 2.4 3.6 3 .8-.5 1.8-3.8-1-1.2-1.7-1.1 3.4 2.6 2.5V22h-2v-4.4l-2.9-2.6-1.3 3.2L4 19.4l.6-1.9 3.6-.9 2.3-5.6-1.6.5-1.4 2.6-1.8-.9 1.9-3.6z"/></svg>',
-    check:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1.4 14.2L6.3 12l1.4-1.4 2.9 2.8 5.7-5.7 1.4 1.4z"/></svg>',
-    wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/></svg>',
-    umb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-10 10h9v7a1.5 1.5 0 01-3 0h-2a3.5 3.5 0 007 0v-7h9A10 10 0 0012 2z"/></svg>',
-    sun:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="9" r="4"/><path d="M9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4" stroke="currentColor" stroke-width="1.6"/><path d="M10 21a4 4 0 010-8 5 5 0 019.6 1.3A3.4 3.4 0 0119 21z"/></svg>',
-    cloud:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 19a5 5 0 01-.6-10A6.5 6.5 0 0118.8 11 4 4 0 0118 19z"/></svg>'
+    run:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14" cy="4" r="2.2"/><path d="M10.5 8.2l3.6-.9 2.4 3.6 3 .8-.5 1.8-3.8-1-1.2-1.7-1.1 3.4 2.6 2.5V22h-2v-4.4l-2.9-2.6-1.3 3.2L4 19.4l.6-1.9 3.6-.9 2.3-5.6-1.6.5-1.4 2.6-1.8-.9 1.9-3.6z"/></svg>'
   };
 
-  const km=v=>v>=100?v.toFixed(0):v.toFixed(1);
+  const km=v=>v.toFixed(2);   // 소수점 두 자리 (Format.km)
   const dur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
-  const pace=s=>`${Math.floor(Math.round(s)/60)}'${String(Math.round(s)%60).padStart(2,'0')}"`;
-  const temp=v=>`${Math.round(v)}°`;
+  const hm=s=>{const t=Math.round(Math.max(s,0)/60);return `${Math.floor(t/60)}h ${String(t%60).padStart(2,'0')}m`};   // Format.hoursMinutes
+  const pace=s=>`${Math.floor(Math.round(s)/60)}m ${String(Math.round(s)%60).padStart(2,'0')}s`;   // 예: 5m 21s (Format.pace)
 
-  function summary(){
-    const todays=state.mode==='after'?[todayRun]:state.mode==='twice'?[todayRun,eveningRun]:[];
+  // 왼쪽 누적 + 오른쪽 지난 러닝 (Shared/Models.swift의 RunSummary.make와 같은 규칙)
+  function summary(mode){
+    // 경로 없는 러닝 예시 (만든 값, 실제 기록이 아니에요): 9월에 4회 18.40km, 지난 러닝은 9월 21일 10.02km
+    if(mode==='mine') return {mKm:18.4,ranDays:new Set([6,13,21]),lastRoute:null,
+      month:{no:9,lead:1,days:30,today:31},   // 다 지난 달이라 오늘 표시 없음
+      last:{km:10.02,sec:58*60,day:'9월 21일',key:'mine'}};
+    const todays=[todayRun];
     const all=[...runs,...todays];
-    const month=all.filter(r=>r[0]<dayOfMonth);           // 12월 1일 이후
-    const week=all.filter(r=>r[0]<weekday);                // 이번 주 월요일 이후
+    const month=all.filter(r=>r[0]<dayOfMonth), week=all.filter(r=>r[0]<weekday);
+    const last=todays.length?todays[0]:runs[0];
+    const lastRoute=route;
     return {mKm:month.reduce((a,r)=>a+r[1],0),mN:month.length,wKm:week.reduce((a,r)=>a+r[1],0),wN:week.length,
-            today:todays.length?{n:todays.length,km:todays.reduce((a,r)=>a+r[1],0),sec:todays.reduce((a,r)=>a+r[2]*60,0),
-                                 hr:Math.round(todays.reduce((a,r)=>a+r[3],0)/todays.length)}:null};
+            ranDays:new Set(month.map(r=>dayOfMonth-r[0])),
+            month:{no:monthNo,lead:leadDays,days:daysInMonth,today:dayOfMonth},
+            // 오른쪽 지난 러닝 = 오늘 러닝(예시) + 위 예시 경로
+            last:{km:todayRun[1],sec:todayRun[2]*60,day:'오늘',
+            key:mode},lastRoute};
   }
 
-  function render(){
-    const P=state.night?pal.night:pal.day, S=summary();
-    const ran=state.mode==='after'||state.mode==='twice';
-    const hour=state.night?23:(state.mode==='twice'?20:(ran?9:7));
-    document.getElementById('clock').textContent=`시뮬레이션 시각 ${String(hour).padStart(2,'0')}:00`;
-    const w1=document.getElementById('w1'), w2=document.getElementById('w2');
-
-    if(state.mode==='none'){
-      w1.innerHTML=`<div class="lab" style="color:${P.s}">${ic.run}러닝 거리</div><div class="sp"></div>
-        <div class="msg" style="color:${P.p}">앱을 한 번 열어<br>건강 데이터를 연결해 주세요.</div><div class="sp"></div>`;
-      w2.innerHTML=`<div class="lab" style="color:${P.s}">${ic.cloud}날씨</div><div class="sp"></div>
-        <div class="msg" style="color:${P.p}">날씨 정보가 없어요.<br>인터넷 연결 후 앱을 열어 주세요.</div><div class="sp"></div>`;
-      setPressed(); return;
-    }
-    if(S.today){
-      const t=S.today;
-      w1.innerHTML=`<div class="lab" style="color:${P.a}">${ic.check}${t.n>1?`오늘 러닝 ${t.n}회`:'오늘 러닝 완료'}</div>
-        <div class="big"><b style="color:${P.p}">${km(t.km)}</b><i style="color:${P.s}">km</i></div><div class="sp"></div>
-        ${row('시간',dur(t.sec),P)}${row('페이스',pace(t.sec/t.km)+'/km',P)}${row('평균 심박',t.hr,P)}`;
-    }else{
-      w1.innerHTML=`<div class="lab" style="color:${P.s}">${ic.run}12월 누적</div>
-        <div class="big"><b style="color:${P.p}">${km(S.mKm)}</b><i style="color:${P.s}">km</i></div><div class="sp"></div>
-        ${row('이번 주',km(S.wKm)+' km',P)}<div class="foot" style="color:${P.t}">이번 달 ${S.mN}회 · 이번 주 ${S.wN}회</div>`;
-    }
-
-    const tomorrowFirst=ran||hour>=10;
-    const m=tomorrowFirst?mornings.tomorrow:mornings.today, o=tomorrowFirst?mornings.today:mornings.tomorrow;
-    w2.innerHTML=`<div class="lab" style="color:${P.s}">${tomorrowFirst?'내일':'오늘'} 아침 7시<span class="sp"></span>${m.c===3?ic.cloud:ic.sun}</div>
-      <div class="tw"><b style="color:${P.p}">${temp(m.t)}</b><em style="color:${P.p}">체감 ${temp(m.f)}</em></div><div class="sp"></div>
-      <div class="chips" style="color:${P.p}"><span>${ic.wind}${Math.round(m.w)}m/s</span><span>${ic.umb}${m.p}%</span></div>
-      <div class="foot" style="color:${P.t};margin-top:3px">${tomorrowFirst?'오늘':'내일'} 아침 ${temp(o.t)} · 비 ${o.p}%</div>`;
-
-    setPressed();
+  // ---- 경로 (Shared/Route.swift의 fit·partial과 같은 계산) ----
+  function fit(pts,w,h){
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),W=x1-x0,H=y1-y0;
+    const k=W>0&&H>0?Math.min(w/W,h/H):W>0?w/W:H>0?h/H:0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    return pts.map(([x,y])=>[w/2+(x-cx)*k,h/2-(y-cy)*k]);
   }
-  function setPressed(){
-    for(const [id,on] of [['b-before',state.mode==='before'],['b-after',state.mode==='after'],['b-twice',state.mode==='twice'],
-                          ['b-none',state.mode==='none'],['b-day',!state.night],['b-night',state.night]])
-      document.getElementById(id).setAttribute('aria-pressed',on);
+  const len=p=>p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+  // 그리기 전 후처리 (Shared/Route.swift의 clean·roundedPath와 같아요)
+  // 1) 잔떨림 지우기: 긴 변의 1.5%보다 가까운 점은 버리고 RDP로 펴기  2) 모든 꺾임을 같은 R(긴 변의 2%)로 살짝 둥글리기
+  const segD=(q,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy)};
+  function rdp(p,tol){
+    if(p.length<3)return p;
+    const keep=p.map((_,i)=>i===0||i===p.length-1),st=[[0,p.length-1]];
+    while(st.length){const [a,b]=st.pop();let md=-1,mi=-1;
+      for(let i=a+1;i<b;i++){const d=segD(p[i],p[a],p[b]);if(d>md){md=d;mi=i}}
+      if(md>tol){keep[mi]=true;st.push([a,mi],[mi,b])}}
+    return p.filter((_,i)=>keep[i]);
+  }
+  // RDP 중요도를 한 번만 구해서, 중요도 > minTol 인 점 중 큰 것부터 최대 max개 (Shared/Route.swift importance·simplify(maxCount:)와 같아요)
+  function rdpTop(p,max,minTol){
+    if(p.length<3)return p;
+    const imp=new Float64Array(p.length);imp[0]=imp[p.length-1]=Infinity;
+    const st=[[0,p.length-1,Infinity]];
+    while(st.length){const [a,b,cap]=st.pop();if(b<=a+1)continue;let md=-1,mi=a;
+      for(let i=a+1;i<b;i++){const d=segD(p[i],p[a],p[b]);if(d>md){md=d;mi=i}}
+      const v=Math.min(md,cap);imp[mi]=v;st.push([a,mi,v],[mi,b,v])}
+    let k=[];for(let i=0;i<p.length;i++)if(imp[i]>minTol)k.push(i);
+    if(k.length>max)k=k.sort((x,y)=>imp[y]-imp[x]).slice(0,max).sort((x,y)=>x-y);
+    return k.map(i=>p[i]);
+  }
+  function clean(p,tol){
+    const o=[p[0]];
+    for(let i=1;i<p.length;i++){const q=p[i],l=o[o.length-1],far=Math.hypot(q[0]-l[0],q[1]-l[1])>=tol*1.5;
+      if(far)o.push(q);else if(i===p.length-1){if(o.length>1)o[o.length-1]=q;else o.push(q)}}
+    return rdp(o,tol);
+  }
+  const f1=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
+  function roundCorners(p,r){
+    let d='M'+f1(p[0]);
+    for(let i=1;i<p.length-1;i++){const a=p[i-1],c=p[i],b=p[i+1],l1=Math.hypot(c[0]-a[0],c[1]-a[1]),l2=Math.hypot(b[0]-c[0],b[1]-c[1]);
+      if(!l1||!l2)continue;const k=Math.min(r,l1/2,l2/2);
+      d+='L'+f1([c[0]-(c[0]-a[0])/l1*k,c[1]-(c[1]-a[1])/l1*k])+'Q'+f1(c)+' '+f1([c[0]+(b[0]-c[0])/l2*k,c[1]+(b[1]-c[1])/l2*k]);}
+    return d+'L'+f1(p[p.length-1]);
+  }
+  const dRoute=(f,w,h)=>{const m=Math.max(w,h);return roundCorners(clean(f,m*0.015),m*0.02)};
+  // 진행 방향 그라데이션 (Swift GradientRoute와 같아요): 선을 촘촘한 짧은 선으로 나눠 하나씩 칠해요.
+  // 반투명을 겹치면 이음매가 보여서, 색을 검은 배경에 미리 섞은 불투명 색으로 칠해요
+  function densePoints(f,w,h,step,raw=false){
+    const m=Math.max(w,h),p=raw?f:clean(f,m*0.015),R=m*0.02,out=[p[0]];
+    const line=b=>{const a=out[out.length-1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));
+      for(let i=1;i<=n;i++){const t=i/n;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}};
+    for(let i=1;i<p.length-1;i++){const a=p[i-1],c=p[i],b=p[i+1],l1=Math.hypot(c[0]-a[0],c[1]-a[1]),l2=Math.hypot(b[0]-c[0],b[1]-c[1]);
+      if(!l1||!l2){line(c);continue}const k=Math.min(R,l1/2,l2/2);
+      const p1=[c[0]-(c[0]-a[0])/l1*k,c[1]-(c[1]-a[1])/l1*k],p2=[c[0]+(b[0]-c[0])/l2*k,c[1]+(b[1]-c[1])/l2*k];
+      line(p1);for(let j=1;j<=6;j++){const t=j/6,u=1-t;out.push([u*u*p1[0]+2*u*t*c[0]+t*t*p2[0],u*u*p1[1]+2*u*t*c[1]+t*t*p2[1]])}}
+    line(p[p.length-1]);return out;
+  }
+  // 흐린 시작은 바탕 쪽으로 섞어요: 다크는 검정 쪽, 라이트는 흰색 쪽 (Swift strokeGradient towardWhite)
+  const shade=(hex,k,light=false)=>'rgb('+[1,3,5].map(i=>{const c=parseInt(hex.slice(i,i+2),16);return Math.round(light?255-(255-c)*k:c*k)}).join(',')+')';
+  let maskN=0;
+  function gradPaths(f,w,h,P,sw,raw=false,depth=false,cuts=null){
+    const d=densePoints(f,w,h,Math.max(1,sw*0.6),raw),total=Math.max(len(d),.001);let walked=0,o='';
+    // depth(트랙): 화면 아래(가까운 쪽)일수록 굵게. 먼 쪽 0.6배 ~ 가까운 쪽 1.2배 (Swift GradientRoute depth)
+    const dy=d.map(q=>q[1]),y0=Math.min(...dy),yh=Math.max(Math.max(...dy)-y0,.001),wd=y=>depth?sw*(0.6+0.6*(y-y0)/yh):sw;
+    for(let i=1;i<d.length;i++){const a=d[i-1],b=d[i],seg=Math.hypot(b[0]-a[0],b[1]-a[1]),k=0.25+0.75*(walked+seg/2)/total;walked+=seg;
+      o+=`<path d="M${f1(a)}L${f1(b)}" stroke="${shade(P.a,k,P.light)}" stroke-width="${wd((a[1]+b[1])/2).toFixed(2)}" stroke-linecap="round"/>`}
+    // 처음·끝 모서리를 각지게: 이음매는 모두 둥글게 칠하고, 처음·끝 점 바깥(절단선 너머)을 평행사변형으로 가려요 (Swift cutBox)
+    // 절단선은 cuts가 있으면 그 방향(트랙: 바닥에 붙은 것처럼 비스듬히), 없으면 선에 수직
+    const un=v=>{const L=Math.hypot(v[0],v[1])||1;return [v[0]/L,v[1]/L]};
+    const box=(e,q,ci)=>{const u=un([e[0]-q[0],e[1]-q[1]]),c=cuts?un(cuts[ci]):[-u[1],u[0]],L=wd(e[1])*(cuts?1.6:1);   // 칸이 크면 근처를 지나는 다른 구간까지 잘려요
+      return [[e[0]+c[0]*L,e[1]+c[1]*L],[e[0]+c[0]*L+u[0]*L,e[1]+c[1]*L+u[1]*L],[e[0]-c[0]*L+u[0]*L,e[1]-c[1]*L+u[1]*L],[e[0]-c[0]*L,e[1]-c[1]*L]].map(f1).join(' ')};
+    // 비스듬한 절단면은 한쪽 모서리가 끝 점보다 앞이라, 선을 굵기만큼 더 늘려 칠한 뒤 잘라요
+    if(cuts)[[d[0],d[1],0.25],[d[d.length-1],d[d.length-2],1]].forEach(([e,q,k])=>{const u=un([e[0]-q[0],e[1]-q[1]]),W=wd(e[1]);
+      o+=`<path d="M${f1(e)}L${f1([e[0]+u[0]*W,e[1]+u[1]*W])}" stroke="${shade(P.a,k,P.light)}" stroke-width="${W.toFixed(2)}" stroke-linecap="round"/>`});
+    const id='endcut'+(maskN++);
+    return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="${w+40}" height="${h+40}"><rect x="-20" y="-20" width="${w+40}" height="${h+40}" fill="#fff"/>
+      <polygon points="${box(d[0],d[1],0)}" fill="#000"/><polygon points="${box(d[d.length-1],d[d.length-2],1)}" fill="#000"/></mask><g mask="url(#${id})">${o}</g>`;
+  }
+
+  // 위젯: 큰 경로 (138×64 칸에 비율 유지)
+  // 트랙 그림 (Swift TrackView와 같아요): 경로처럼 선 하나만, 1레인 한 바퀴를 같은 그라데이션으로
+  // 경로가 없는 러닝 (Swift ScatteredStars와 같아요): 크기가 모두 다른 네 갈래 별 다섯 개를 흩뿌리고 선은 잇지 않아요.
+  // 경로 데이터가 없어 기록을 별자리로 잇지 못했다는 느낌. 별 위치·크기는 늘 같아요 (칸 폭 기준 비율)
+  const SCATTER=[[.38,.30,.26],[.75,.62,.17],[.25,.75,.12],[.80,.18,.09],[.52,.92,.06]];   // [x, y(높이 비율), 바깥 반지름(폭 비율)]
+  function sparkle(x,y,R){const k=R*0.12,f=v=>v.toFixed(2),tip=[[x,y-R],[x+R,y],[x,y+R],[x-R,y]],ctl=[[x+k,y-k],[x+k,y+k],[x-k,y+k],[x-k,y-k]];
+    let d=`M${f(tip[0][0])} ${f(tip[0][1])}`;for(let i=0;i<4;i++){const t=tip[(i+1)%4],q=ctl[i];d+=`Q${f(q[0])} ${f(q[1])} ${f(t[0])} ${f(t[1])}`}return d+'Z'}
+  function loneStar(P,w=44,h=60){
+    // 별마다 단색이고, 진하기는 경로 별자리와 같은 단계(0.35 ~ 1)로: 가장 큰 별이 가장 진하고 작을수록 흐리게
+    const n=SCATTER.length,o=SCATTER.map(([x,y,r],i)=>`<path d="${sparkle(x*w,y*h,r*w)}" fill="${shade(P.a,1-0.65*i/(n-1),P.light)}" class="cs" style="animation-delay:${(i*0.22).toFixed(2)}s"/>`).join('');
+    return `<svg class="lr" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="경로 없는 러닝">${o}</svg>`;
+  }
+  function trackSvg(P,w,h,sw=3){
+    const t=trackLane(),xs=t.map(p=>p[0]),ys=t.map(p=>p[1]),W=Math.max(...xs)-Math.min(...xs),H=Math.max(...ys)-Math.min(...ys),k=Math.min(w/W,h/H);
+    w=Math.round(W*k);h=Math.round(H*k);
+    return `<svg class="lr" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${gradPaths(fit(t,w,h),w,h,P,sw,true,true,trackCuts)}</svg>`;
+  }
+  function widgetRoute(pts,P,w=150,h=72,tight=false,raw=false){
+    if(tight){   // 칸을 경로 비율에 딱 맞춰서, 그림 자체가 정확히 가운데에 오게
+      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),W=Math.max(...xs)-Math.min(...xs),H=Math.max(...ys)-Math.min(...ys);
+      const k=Math.min(w/W,h/H); w=Math.round(W*k); h=Math.round(H*k);
+    }
+    // 별자리처럼 (Swift ConstellationRoute와 같아요): 경로를 꺾이는 곳 몇 개(최대 12개)로 줄여 별(원)로 찍고, 별 사이를 가는 직선으로 이어요
+    return `<svg class="lr" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${constellation(pts,w,h,P)}</svg>`;
+  }
+  function constellation(pts,w,h,P,sw=3){
+    const r=sw*0.65,m=r*1.4;   // 별 반지름, 가장자리 별이 잘리지 않게 안쪽으로
+    const f=fit(pts,w-2*m,h-2*m).map(([x,y])=>[x+m,y+m]),L=Math.max(w,h);
+    // 너무 가까운 점(긴 변의 12%)은 하나로, 그다음 RDP로 큰 꺾임만 남겨요. 12개가 넘으면 허용 오차를 키워요
+    const near=(p,d)=>{const o=[p[0]];for(let i=1;i<p.length;i++){const q=p[i],l=o[o.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=d)o.push(q);else if(i===p.length-1){if(o.length>1)o[o.length-1]=q;else o.push(q)}}return o};
+    const gap=r+1.3,nd=Math.max(L*0.12,gap*2.6);   // 별 사이가 너무 가까우면 선이 안 보여서, 선이 보일 만큼은 떨어지게
+    const s=rdpTop(near(f,nd),12,L*0.04);   // 허용 오차 4%, 그래도 많으면 가장 중요한 12개 (Swift simplify(maxCount:)와 같아요)
+    const n=s.length,kk=i=>0.35+0.65*(n>1?i/(n-1):1);let o='';
+    const step=1.6/Math.max(n,1);   // 별이 출발부터 하나씩 켜지고 선이 이어져요. 전체 2초 안 (위젯 애니메이션 최대 2초)
+    for(let i=1;i<n;i++){const a=s[i-1],b=s[i],dx=b[0]-a[0],dy=b[1]-a[1],D=Math.hypot(dx,dy);if(D<=gap*2)continue;
+      const ux=dx/D,uy=dy/D;
+      o+=`<line x1="${(a[0]+ux*gap).toFixed(1)}" y1="${(a[1]+uy*gap).toFixed(1)}" x2="${(b[0]-ux*gap).toFixed(1)}" y2="${(b[1]-uy*gap).toFixed(1)}" stroke="${shade(P.a,(kk(i-1)+kk(i))/2*0.8,P.light)}" stroke-width="${(sw*0.28).toFixed(2)}" stroke-linecap="round" pathLength="1" class="cl" style="animation-delay:${(step*(i-1)+0.12).toFixed(2)}s"/>`}
+    // 출발은 흐린 작은 별, 도착은 가장 밝고 조금 큰 별
+    // 출발은 흐린 작은 별, 도착은 가장 밝고 조금 큰 별
+    s.forEach((q,i)=>{o+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(i===n-1?r*1.35:r).toFixed(2)}" fill="${shade(P.a,kk(i),P.light)}" class="cs" style="animation-delay:${(step*i).toFixed(2)}s"/>`});
+    return o;
+  }
+
+  // 이번 달 달력 (스트라바 Streak처럼 점만, 1일부터 7일씩 한 줄. Shared/RunViews.swift의 MonthDots와 같은 규칙)
+  // 지난날 = 채운 점(뛴 날은 호박색), 오늘 = 흰 테두리, 아직 안 온 날 = 빈 테두리 점
+  function monthDots(ranDays,P,M){
+    // 요일에 맞추지 않고 1일을 늘 첫 칸에, 7일씩 한 줄 (첫 줄은 늘 꽉 차고 마지막 줄 오른쪽만 비어요)
+    const {days,today}=M;
+    let h='';
+    for(let d=1;d<=days;d++){
+      const ran=ranDays.has(d);
+      let st;
+      if(d>today) st=`border:1px solid ${P.t};opacity:.7`;
+      else if(d===today) st=`border:1.3px solid ${P.p};${ran?`background:${P.a}`:''}`;
+      else st=`background:${ran?P.a:P.t};${ran?'':'opacity:.55'}`;
+      h+=`<span><i style="${st}"></i></span>`;
+    }
+    return `<div class="cal" role="img" aria-label="이번 달 ${ranDays.size}일 달림">${h}</div>`;
+  }
+
+  // 두 위젯 공통 틀 (Swift WidgetFrame과 같아요): 오른쪽 위 라벨 + 아래 가운데 RunView, 내용은 그 사이 가운데
+  function frame(body,label,P,logo=true){
+    return `<div class="wbody"><div class="box">${body}</div></div><div class="day" style="color:${P.s}">${label}</div>${logo?`<div class="bm w1bm" style="color:${P.s}">RunView</div>`:''}`;
   }
   function row(a,b,P){return `<div class="row"><span style="color:${P.s}">${a}</span><span style="color:${P.p}">${b}</span></div>`}
 
+  function render(){
+    // 스탠바이·홈 화면은 경로 있는 러닝, Large의 지난 러닝만 경로 없는 러닝(예시 기록)
+    const P=pal.day, S=summary('today'), N=summary('mine'), H=S;
+    // 밤 화면: 같은 내용을 빨간 단색으로
+    document.getElementById('w3').innerHTML=cumBody(pal.night,S);
+    document.getElementById('w4').innerHTML=lastBody(pal.night,S);
+    document.body.classList.toggle('dk',!state.light);   // 페이지 바탕도 라이트·다크를 따라요
+    const w1=document.getElementById('w1'), w2=document.getElementById('w2');
+    w1.innerHTML=cumBody(P,S);
+    w2.innerHTML=lastBody(P,S);
+    // 새 러닝으로 바뀔 때만 경로가 커지면서 나타나요 (실제 위젯의 .transition과 같은 느낌)
+    lastShown=S.last.key;
+    renderHome(H,N);
+    setPressed();
+  }
+  // 권한 요청 화면이 보이면 텍스트 리빌을 한 번 재생해요
+  // 폰마다 따로 지켜봐요 (세로로 쌓이면 권한 묶음 전체가 한 화면에 다 안 들어와서)
+  {const phones=[...document.querySelectorAll('.perm .pp')],show=el=>el.querySelectorAll('.rv').forEach(r=>r.classList.add('in'));
+   if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){show(e.target);o.unobserve(e.target)}}),{threshold:.15});phones.forEach(p=>o.observe(p))}
+   else phones.forEach(show);}
+  // 누적 (Swift cumulativeView): 위에 이번 달 거리, 아래에 점 달력. "12월"은 오른쪽 위, RunView는 아래
+  function cumBody(P,S,logo=true){
+    return frame(`<div class="cum2"><div class="n2" style="color:${P.p}">${km(S.mKm)}km</div>
+        ${monthDots(S.ranDays,P,S.month)}</div>`,`${S.month.no}월`,P,logo);
+  }
+  // 지난 러닝 (Swift LastRunView): 왼쪽 거리 → 페이스 → 시간, 오른쪽 별자리 경로(없으면 큰 별 하나). 부를 때마다 새로 만들어요(그림의 mask id가 겹치지 않게)
+  function lastBody(P,S,logo=true){
+    const L=S.last||{km:0,sec:0,day:''};   // 기록이 없거나 권한이 없으면: 0km, 0m 00s, 0h 00m, 별 다섯 개
+    const zero=!S.last;
+    const st=(t,v)=>`<div class="st"><span style="color:${P.s}">${t}</span><b style="color:${P.p}">${v}</b></div>`;
+    const stats=`${st('거리',km(L.km)+'km')}${st('페이스',zero?pace(0):pace(L.sec/L.km))}${st('시간',hm(L.sec))}`;
+    return S.lastRoute
+      ? frame(`<div class="lr2"><div class="sts">${stats}</div>${widgetRoute(S.lastRoute,P,42,100,true)}</div>`,L.day,P,logo)
+      : frame(`<div class="lr2"><div class="sts">${stats}</div><div class="lone">${loneStar(P)}</div></div>`,L.day,P,logo);
+  }
+  // 홈 화면 위젯: 위젯 칸(pt) 안에 170pt 기준 내용을 k배로 키워 넣어요 (Swift runScale·padding×배율과 같아요)
+  function cell(x,y,w,h,k,html){return `<div class="w" style="left:${x}px;top:${y}px;width:${w/k}px;height:${h/k}px;transform:scale(${k})">${html}</div>`}
+  function renderHome(S,N){
+    const P=state.light?pal.light:pal.day;   // 홈 화면은 풀 컬러, 라이트·다크는 시스템 설정을 따라요
+    const W=(w,h,inner)=>`<div class="hw${swapping?' swap':''}" style="width:${w}px;height:${h}px;background:${P.bg||'#0f0f12'}">${inner}</div>`;
+    // 아이폰 홈 화면 크기(pt): 작은 162×162, 중간 342×162, 큰 342×358, 특대형 342×554 (iOS 27+)
+    const xk=Math.min(554/2/152,342/132,2);   // 특대형 한 줄 배율 (Swift와 같은 계산, 약 1.82)
+    // 위젯마다 위에 제목·설명 (Swift configurationDisplayName·description과 같은 글, 위젯 추가 화면에 그대로 떠요)
+    const D={cum:['누적 러닝','이 달의 누적 러닝을 관리하세요.'],last:['지난 러닝','지난 러닝 기록을 관리하세요.'],dash:['RunView','누적 러닝과 지난 러닝을 함께 관리하세요.']};
+    const c=(d,w,html)=>`<div class="wc" style="width:${w}px"><div class="wct">${D[d][0]}</div><div class="wcd">${D[d][1]}</div>${html}</div>`;
+    const g=html=>`<div class="hg">${html}</div>`;
+    const small=`<div class="hr" style="gap:18px">${c('cum',162,W(162,162,cell(0,0,162,162,1,cumBody(P,S))))}${c('last',162,W(162,162,cell(0,0,162,162,1,lastBody(P,S))))}</div>`;
+    const medium=`<div class="hr">${c('dash',342,W(342,162,cell(0,0,171,162,1,cumBody(P,S,false))+cell(171,0,171,162,1,lastBody(P,S,false))+`<div class="bm w1bm" style="color:${P.s}">RunView</div>`))}</div>`;
+    const L1=c('cum',342,W(342,358,cell(0,0,342,358,2,cumBody(P,S)))),L2=c('last',342,W(342,358,cell(0,0,342,358,2,lastBody(P,N))));   // Large: 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽). 지난 러닝은 경로 없는 기록(트랙)
+    const xl=`<div class="hr">${c('dash',342,W(342,554,cell(0,13*xk,342,277,xk,cumBody(P,S,false))+cell(0,277-13*xk,342,277,xk,lastBody(P,S))))}</div>`;
+    // 가로가 넓으면(아이패드·듀오처럼) Small 오른쪽에 Medium, Large 두 개는 좌우로
+    homeWide=document.getElementById('home').clientWidth>=HOME_WIDE;lastHome=[S,N];
+    document.getElementById('homein').innerHTML=homeWide
+      ? `<div class="hrow">${g(small)}${g(medium)}</div>`+g(`<div class="hr">${L1}${L2}</div>`)+g(xl)
+      : g(small)+g(medium)+g(`<div class="hr">${L1}</div><div class="hr">${L2}</div>`)+g(xl);
+    fitHome();
+  }
+  const HOME_WIDE=342+24+342;   // Small 두 개(162+18+162) + Medium 한 줄 너비 (708). 스탠바이 주간·야간, Large 두 개도 같은 폭
+  let homeWide=null,lastHome=null;
+  // 홈 화면 묶음을 페이지 폭에 맞게 줄여요 (넓을 때 708pt, 좁을 때 Small 두 개 너비 342pt 기준)
+  function fitHome(){const o=document.getElementById('home'),i=document.getElementById('homein');
+    const base=homeWide?HOME_WIDE:342;i.style.width=base+'px';
+    const k=Math.min(1,o.clientWidth/base||1);i.style.transform=`scale(${k})`;
+    // 위젯 묶음이 줄어도 소제목 글씨는 "야간 모드" 같은 다른 소제목과 같은 크기로
+    o.style.height=(i.offsetHeight*k)+'px';}
+  // 폭이 바뀔 때만, 한 프레임에 한 번만 다시 맞춰요 (높이를 맞추면 다시 불리는 반복을 막아요)
+  let homeW=-1,homeRaf=0;
+  new ResizeObserver(()=>{const cw=document.getElementById('home').clientWidth;if(cw===homeW||homeRaf)return;
+    homeRaf=requestAnimationFrame(()=>{homeRaf=0;homeW=document.getElementById('home').clientWidth;const w=homeW>=HOME_WIDE;
+      if(lastHome&&w!==homeWide)renderHome(...lastHome);else fitHome();})}).observe(document.getElementById('home'));
+  let swapping=false;   // 라이트·다크를 바꾼 그 한 번만 위젯이 swapIn으로 들어와요
+  function setPressed(){
+    movePills();
+  }
+
   // 170pt 위젯을 화면 칸 크기에 맞게 확대 (스탠바이도 작은 위젯을 크게 키워 보여줘요)
-  const fit=()=>{const ph=document.getElementById('phone'),cs=getComputedStyle(ph);
+  const fitPhone=()=>{for(const [pid,ids] of [['phone',['1','2']],['phone2',['3','4']]]){const ph=document.getElementById(pid),cs=getComputedStyle(ph);
     const iw=ph.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.columnGap||0);
     const ih=ph.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    const size=Math.max(60,Math.min(iw/2,ih)), k=size/170;
-    for(const n of ['1','2']){const sl=document.getElementById('s'+n),w=document.getElementById('w'+n);
-      sl.style.width=size+'px';sl.style.height=size+'px';w.style.transform=`scale(${k})`;}};
-  const ro=new ResizeObserver(fit); ro.observe(document.getElementById('phone'));
+    const size=Math.max(60,Math.min(iw/2,ih*0.94)), k=size/170;
+    for(const n of ids){const sl=document.getElementById('s'+n),w=document.getElementById('w'+n);
+      sl.style.width=size+'px';sl.style.height=size+'px';w.style.transform=`scale(${k})`;}}};
+  let phoneRaf=0;new ResizeObserver(()=>{if(!phoneRaf)phoneRaf=requestAnimationFrame(()=>{phoneRaf=0;fitPhone()})}).observe(document.getElementById('phone'));
 
-  for(const m of ['before','after','twice','none'])
-    document.getElementById('b-'+m).onclick=()=>{state.mode=m;render()};
-  document.getElementById('b-day').onclick=()=>{state.night=false;render()};
-  document.getElementById('b-night').onclick=()=>{state.night=true;render()};
-  render(); fit();
+  const setTheme=v=>{if(state.light===v)return;state.light=v;swapping=true;render();swapping=false;
+};
+  if(darkMQ.addEventListener)darkMQ.addEventListener('change',e=>setTheme(!e.matches));
+  // 탭 슬라이딩 알약: 처음엔 제자리에 바로, 그다음부터 미끄러져요
+  let pillsReady=false;
+  function movePills(){
+    for(const seg of document.querySelectorAll('.seg')){
+      let pill=seg.querySelector('.pill');
+      if(!pill){pill=document.createElement('span');pill.className='pill now';seg.prepend(pill)}
+      const b=seg.querySelector('button[aria-pressed=true]');if(!b)continue;
+      pill.style.width=b.offsetWidth+'px';pill.style.transform=`translateX(${b.offsetLeft}px)`;
+      pill.style.top=b.offsetTop+'px';pill.style.height=b.offsetHeight+'px';
+      if(pillsReady)pill.classList.remove('now');
+    }
+    if(!pillsReady)requestAnimationFrame(()=>{pillsReady=true;document.querySelectorAll('.seg .pill').forEach(p=>p.classList.remove('now'))});
+  }
+  addEventListener('resize',()=>movePills());
+  render(); fitPhone();
 }
 </script>
 </body>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RunView — 아이폰 스탠바이 러닝 위젯</title>
-<meta name="description" content="아이폰 스탠바이에서 러닝 기록과 아침 날씨를 보여주는 iOS 위젯">
+<title>RunView — 러닝 기록 위젯</title>
+<meta name="description" content="건강 앱의 러닝 기록을 스탠바이·홈 화면 위젯으로 보여주는 iOS 앱">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="RunView">
-<meta property="og:description" content="아이폰 스탠바이에서 러닝 기록과 아침 날씨를 보여주는 iOS 위젯">
+<meta property="og:description" content="건강 앱의 러닝 기록을 스탠바이·홈 화면 위젯으로 보여주는 iOS 앱">
 <meta property="og:image" content="https://raw.githubusercontent.com/MIINGIJANG/RunView/main/docs/assets/preview.jpg">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
@@ -59,12 +59,12 @@ footer .w{display:flex;flex-direction:column;align-items:center;gap:8px;text-ali
 <header class="hero">
 <p class="eyebrow rv">스탠바이 러닝 위젯</p>
 <h1 class="rv">충전하는 동안,<br>러닝을 확인해요.</h1>
-<p class="lead rv">충전 중 가로로 세운 아이폰의 스탠바이 화면에 러닝 거리와 아침 날씨를 위젯 두 개로 나눠 보여줘요.</p>
+<p class="lead rv">건강 앱에 쌓인 러닝 기록으로 이번 달 누적 거리와 지난 러닝을 스탠바이·홈 화면 위젯에 보여줘요.</p>
 <div class="ctas rv"><a class="btn p" href="https://github.com/MIINGIJANG/RunView">GitHub에서 보기</a><a class="btn s" href="https://github.com/MIINGIJANG/RunView/blob/main/docs/overview.md">프로젝트 개요 보기 ›</a></div>
 <img class="standby rv" src="https://raw.githubusercontent.com/MIINGIJANG/RunView/main/docs/assets/demo-iphone.webp" alt="RunView 스탠바이 화면">
 </header>
-<section id="features"><h2 class="rv">뛰기 전에도,<br>뛴 뒤에도.</h2><div class="bento"><div class="card"><p class="n">01</p><h3>러닝 전과 후</h3><p>뛰기 전엔 이번 달·이번 주 누적 거리를, 뛴 뒤엔 오늘 거리·시간·페이스·평균 심박을 보여줘요.</p></div><div class="card"><p class="n">02</p><h3>아침 날씨</h3><p>아침 기온, 체감온도, 바람, 비 확률을 Open-Meteo에서 API 키 없이 받아와요.</p></div><div class="card"><p class="n">03</p><h3>밤에는 빨갛게</h3><p>어두운 방에서는 스탠바이 야간 모드가 위젯을 빨간 단색으로 바꿔요.</p></div></div></section>
-<section id="start"><h2 class="rv">시작하기</h2><ol class="steps rv"><li><span>터미널에서 <b>brew install xcodegen</b>으로 XcodeGen을 설치하세요.</span></li><li><span>Config.xcconfig의 BUNDLE_ID_PREFIX를 본인 값으로 바꾸고 <b>xcodegen generate</b>를 실행하세요.</span></li><li><span>Xcode에서 아이폰을 골라 ⌘R로 설치한 뒤, 스탠바이 화면 양쪽에 <b>러닝 거리</b>와 <b>러닝 날씨</b> 위젯을 추가하세요.</span></li></ol></section>
+<section id="features"><h2 class="rv">이번 달도,<br>지난 러닝도.</h2><div class="bento"><div class="card"><p class="n">01</p><h3>누적 러닝</h3><p>이번 달 누적 거리와 달린 날을 점 달력으로 보여줘요.</p></div><div class="card"><p class="n">02</p><h3>별자리 경로</h3><p>지난 러닝의 GPS 경로를 별과 선으로 그려요. 경로가 없는 실내 러닝은 잇지 않은 별 다섯 개로 보여요.</p></div><div class="card"><p class="n">03</p><h3>밤에는 빨갛게</h3><p>어두운 방에서는 스탠바이 야간 모드가 위젯을 빨간 단색으로 바꿔요.</p></div></div></section>
+<section id="start"><h2 class="rv">시작하기</h2><ol class="steps rv"><li><span>터미널에서 <b>brew install xcodegen</b>으로 XcodeGen을 설치하세요.</span></li><li><span>Config.xcconfig의 BUNDLE_ID_PREFIX를 본인 값으로 바꾸고 <b>xcodegen generate</b>를 실행하세요.</span></li><li><span>Xcode에서 아이폰을 골라 ⌘R로 설치한 뒤, 스탠바이 화면 왼쪽에 <b>누적 러닝</b>, 오른쪽에 <b>지난 러닝</b> 위젯을 추가하세요.</span></li></ol></section>
 </main>
 <footer><div class="w"><span>개발: 장민기</span><span><a href="https://github.com/MIINGIJANG/RunView/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/MIINGIJANG/RunView/issues">문제 제보</a> · <a href="https://github.com/MIINGIJANG/RunView/blob/main/SECURITY.md">보안</a></span></div></footer>
 <script>

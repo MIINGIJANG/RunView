@@ -4,22 +4,15 @@ import WidgetKit
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var runs: [RunRecord] = SharedStore.loadRuns()
-    @Published var weather: WeatherSnapshot? = SharedStore.loadWeather()
+    @Published var runs: [RunRecord] = SharedStore.loadRuns() {
+        didSet { summary = RunSummary.make(runs: runs, at: .now) }
+    }
+    @Published var routes: [RunRoute] = SharedStore.loadRoutes()
     @Published var lastSync: Date? = SharedStore.runsUpdatedAt
     @Published var message: String?
     @Published var isRefreshing = false
-    @Published var usingDefaultLocation = !SharedStore.hasSavedCoordinate
-    @Published var morningHour: Int = SharedStore.morningHour {
-        didSet {
-            SharedStore.morningHour = morningHour
-            Task { await refreshWeather(force: true) }
-        }
-    }
-
-    private let location = LocationProvider()
-
-    var summary: RunSummary { RunSummary.make(runs: runs, at: .now) }
+    /// 화면이 그려질 때마다 다시 계산하지 않고, 기록이 바뀔 때(동기화)만 한 번 계산해 둬요
+    @Published private(set) var summary = RunSummary.make(runs: SharedStore.loadRuns(), at: .now)
 
     /// 앱이 화면에 나올 때마다 호출 (= 폰 잠금 해제 후 앱을 열면 거리 갱신)
     func refreshAll() async {
@@ -28,7 +21,6 @@ final class AppModel: ObservableObject {
         defer { isRefreshing = false }
         message = nil
         await refreshRuns()
-        await refreshWeather(force: false)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -40,6 +32,7 @@ final class AppModel: ObservableObject {
         do {
             try await HealthSync.shared.requestAuthorization()
             runs = try await HealthSync.shared.sync()
+            routes = SharedStore.loadRoutes()
             lastSync = SharedStore.runsUpdatedAt
             if runs.isEmpty {
                 message = "이번 달 러닝 기록이 없거나, 건강 앱에서 '운동' 읽기 권한이 꺼져 있어요."
@@ -49,27 +42,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func refreshWeather(force: Bool) async {
-        if let cached = SharedStore.loadWeather(), !force,
-           Date.now.timeIntervalSince(cached.fetchedAt) < 1800 {
-            weather = cached
-            return
-        }
-        if let loc = await location.requestLocation() {
-            SharedStore.saveCoordinate(latitude: loc.coordinate.latitude, longitude: loc.coordinate.longitude)
-        }
-        usingDefaultLocation = !SharedStore.hasSavedCoordinate
-        let coord = SharedStore.coordinate
-        do {
-            let fresh = try await WeatherClient.fetch(latitude: coord.latitude, longitude: coord.longitude,
-                                                      morningHour: morningHour)
-            SharedStore.saveWeather(fresh)
-            weather = fresh
-            WidgetCenter.shared.reloadAllTimelines()
-        } catch {
-            message = "날씨를 못 받았어요: \(error.localizedDescription)"
-        }
-    }
 }
 
 /// 백그라운드 새로고침 (iOS가 적당한 때 실행, 보장되지는 않음)
@@ -94,10 +66,6 @@ enum BackgroundRefresh {
         let work = Task {
             // 잠금 상태면 HealthKit 읽기는 실패할 수 있어요 → 그냥 넘어감
             _ = try? await HealthSync.shared.sync()
-            let coord = SharedStore.coordinate
-            if let w = try? await WeatherClient.fetch(latitude: coord.latitude, longitude: coord.longitude) {
-                SharedStore.saveWeather(w)
-            }
             WidgetCenter.shared.reloadAllTimelines()
             task.setTaskCompleted(success: !Task.isCancelled)
         }

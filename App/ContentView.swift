@@ -1,104 +1,296 @@
 import SwiftUI
+import UIKit
 
+/// 앱 첫 화면: 권한을 받은 뒤, 내 건강 데이터로 만든 위젯을 실제 크기로 한눈에 보여줘요
+/// (미리보기 페이지와 같은 구성: 스탠바이 → 홈 화면)
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
-
-    // 미리보기 옵션
-    @State private var useSample = false
-    @State private var sampleRanToday = false
-    @State private var sampleNight = false
-
-    private var previewDate: Date {
-        if useSample { return SampleData.date(hour: sampleNight ? 22 : (sampleRanToday ? 9 : 7)) }
-        return .now
-    }
-
-    private var previewRuns: [RunRecord] {
-        useSample ? SampleData.runs(ranToday: sampleRanToday, reference: previewDate) : model.runs
-    }
-
-    private var previewWeather: WeatherSnapshot? {
-        useSample ? SampleData.weather(reference: previewDate) : model.weather
-    }
+    @AppStorage("didOnboard") private var didOnboard = false
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    standbyPreview
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.black)
-                    Toggle("더미 데이터로 보기", isOn: $useSample)
-                    if useSample {
-                        Toggle("오늘 달림 (러닝 후 화면)", isOn: $sampleRanToday)
-                        Toggle("밤 (시스템 야간 모드 흉내)", isOn: $sampleNight)
-                    }
-                } header: {
-                    Text("스탠바이 미리보기")
+        if didOnboard {
+            // 앱 안에서만 별자리·경로 그림이 나타날 때 한 번 그려져요 (위젯은 움직이지 않아요)
+            GalleryView()
+                .environment(\.animateDrawings, true)
+        } else {
+            OnboardingView { didOnboard = true }
+        }
+    }
+}
+
+// MARK: - 처음 실행: 권한 받기
+
+struct OnboardingView: View {
+    @EnvironmentObject private var model: AppModel
+    let onDone: () -> Void
+    @State private var working = false
+    /// 권한 안내 전에 RunView만 잠깐 보여 주는 시작 화면
+    @State private var showsSplash = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // 시작 화면과 앱 안내는 같은 배치예요. 시작 화면에서는 RunView만 보이고, 넘어가면 그 자리에 그대로 둔 채
+        // 권한 안내와 계속 버튼만 텍스트 리빌로 나타나요 (로고 위치가 두 화면에서 같아요)
+        intro
+            .background(Color(.systemBackground))
+        .task {
+            // 1.5초 뒤 권한 안내로 (화면을 누르면 바로 넘어가요)
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation(reduceMotion ? nil : .smoothOut(0.5)) { showsSplash = false }
+        }
+        .onTapGesture {
+            guard showsSplash else { return }
+            withAnimation(reduceMotion ? nil : .smoothOut(0.5)) { showsSplash = false }
+        }
+    }
+
+    private var intro: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            Spacer()
+            // 텍스트 리빌: 줄마다 12pt 아래·3pt 블러에서 0.5초 동안 올라오며 선명해져요. 다음 줄은 0.04초씩 늦게
+            Text("RunView")
+                .font(.system(size: 40, weight: .bold).width(.expanded))
+                .frame(maxWidth: .infinity)   // 가운데 정렬
+                .accessibilityAddTraits(.isHeader)
+            // 애플 HIG '권한 요청 전 화면': 앱이 꼭 필요한 권한(건강)만 처음에 묻고, 이유를 구체적으로 설명해요
+            PermissionRow(symbol: "heart.text.square", title: "건강 데이터 접근",
+                          detail: "건강 데이터에 러닝 기록으로 이 달의 누적 러닝과 지난 러닝 기록을 관리하세요.")
+                .modifier(Reveal(delay: 0, active: !showsSplash))
+            Spacer()
+            Button {
+                working = true
+                Task {
+                    // 버튼 하나, 누르면 바로 건강 권한 시스템 창이 열려요 (닫기·취소 없음) → 이어서 동기화
+                    await model.refreshAll()
+                    working = false
+                    onDone()
+                }
+            } label: {
+                HStack {
+                    Spacer()
+                    // HIG: '허용' 같은 말 대신 '계속'으로, 시스템 창이 열린다는 걸 알 수 있게
+                    if working { ProgressView() } else { Text("계속").font(.system(size: 17, weight: .bold).width(.expanded)).foregroundStyle(.primary) }
+                    Spacer()
+                }
+                .padding(.vertical, 16)
+            }
+            .modifier(GlassButton())
+            .disabled(working)
+            .modifier(Reveal(delay: 0.04, active: !showsSplash))
+        }
+        .padding(28)
+    }
+}
+
+/// 텍스트 리빌 (고퀄 트랜지션 13번): 12pt 아래, 3pt 블러, 투명에서 0.5초 동안 제자리로. 동작 줄이기면 페이드만
+private struct Reveal: ViewModifier {
+    let delay: Double
+    /// true가 되는 순간 나타나요 (시작 화면이 끝날 때)
+    let active: Bool
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 12)
+            .blur(radius: shown || reduceMotion ? 0 : 3)
+            .allowsHitTesting(shown)
+            .onAppear { if active { reveal() } }
+            .onChange(of: active) { _, now in if now { reveal() } }
+    }
+
+    private func reveal() {
+        withAnimation(.smoothOut(0.5).delay(delay)) { shown = true }
+    }
+}
+
+/// '계속' 버튼: iOS 26 이상은 색 없는 리퀴드 글래스, 그 아래 버전은 회색 버튼
+private struct GlassButton: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content.buttonStyle(.bordered).tint(.gray)
+        }
+    }
+}
+
+/// 시작 화면: 가운데 RunView 글자만
+private struct PermissionRow: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.system(size: 22)).frame(width: 30)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 15, weight: .bold).width(.expanded))
+                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - 위젯 모음 화면
+
+struct GalleryView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+
+    /// 홈 화면 위젯 크기 (아이폰, pt)
+    private enum Size {
+        static let small = CGSize(width: 162, height: 162)
+        static let medium = CGSize(width: 342, height: 162)
+        static let large = CGSize(width: 342, height: 358)
+        static let extraLarge = CGSize(width: 342, height: 554)
+    }
+
+    private var date: Date { .now }
+
+    /// 홈 화면 특대형 위젯을 쓸 수 있는 기기인지: 아이패드는 원래 되고, 아이폰은 iOS 27부터
+    static var supportsExtraLarge: Bool {
+        if UIDevice.current.userInterfaceIdiom == .pad { return true }
+        if #available(iOS 27, *) { return true }
+        return false
+    }
+    private var summary: RunSummary { RunSummary.make(runs: model.runs, at: date) }
+    private var route: RunRoute? { RunRoute.find(for: summary.lastRun, in: model.routes) }
+    /// 홈 화면은 시스템 라이트·다크를 따라요. 스탠바이는 늘 다크
+    private var homePalette: RunPalette { scheme == .light ? .light : .day }
+    private var widgetBackground: Color { homePalette.background }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("RunView")
+                    .font(.system(size: 34, weight: .bold).width(.expanded))
+                    .padding(.bottom, 16)
+
+                if let message = model.message {
+                    Text(message).font(.footnote).foregroundStyle(.orange)
                 }
 
-                Section("상태") {
-                    LabeledContent("마지막 거리 동기화") {
-                        Text(model.lastSync.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "아직 없음")
+                // 아이패드·듀오처럼 가로가 넓으면 좌우로, 좁으면 위아래로 (ViewThatFits가 들어가는 쪽을 골라요)
+                sectionTitle("스탠바이")
+                sideBySide {
+                    group("주간 모드") { standby(palette: .day) }
+                } right: {
+                    group("야간 모드") { standby(palette: .night) }
+                }
+
+                sectionTitle("홈 화면")
+                sideBySide {
+                    group("Small") {
+                        HStack(spacing: 18) {
+                            card(Size.small) { stats(scale: 1) }
+                            card(Size.small) { last(scale: 1) }
+                        }
                     }
-                    LabeledContent("날씨 받은 시각") {
-                        Text(model.weather.map { $0.fetchedAt.formatted(date: .omitted, time: .shortened) } ?? "아직 없음")
-                    }
-                    if model.usingDefaultLocation {
-                        Text("위치 권한이 없어서 대구 중심 좌표로 날씨를 받고 있어요.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if let message = model.message {
-                        Text(message).font(.footnote).foregroundStyle(.orange)
-                    }
-                    Button {
-                        Task { await model.refreshAll() }
-                    } label: {
-                        HStack {
-                            Text("지금 동기화")
-                            if model.isRefreshing { Spacer(); ProgressView() }
+                } right: {
+                    group("Medium") {
+                        card(Size.medium) {
+                            CombinedRunView(layout: .medium, summary: summary, route: route, date: date,
+                                            palette: homePalette, lastSync: model.lastSync)
                         }
                     }
                 }
-
-                Section("설정") {
-                    Stepper("아침 기준 시각: \(model.morningHour)시", value: $model.morningHour, in: 4...11)
+                subTitle("Large")
+                sideBySide {
+                    // 누적이 위(넓으면 왼쪽), 지난 러닝이 아래(오른쪽)
+                    card(Size.large) { stats(scale: 2) }
+                } right: {
+                    card(Size.large) { last(scale: 2) }
+                }
+                // 특대형은 이 기기에서 쓸 수 있을 때만 보여줘요 (아이폰 iOS 27 이상, 또는 아이패드)
+                if Self.supportsExtraLarge {
+                    subTitle("Extra large")
+                    card(Size.extraLarge) {
+                        CombinedRunView(layout: .extraLarge, summary: summary, route: route, date: date,
+                                        palette: homePalette, lastSync: model.lastSync)
+                    }
                 }
 
-                Section("스탠바이에 넣는 법") {
-                    Text("1. 아이폰을 충전기에 꽂고 가로로 눕혀 두면 스탠바이가 켜져요.\n2. 왼쪽 위젯을 길게 눌러 + 로 '러닝 거리'를 추가해요.\n3. 오른쪽 위젯에는 '러닝 날씨'를 추가해요.")
-                        .font(.footnote)
-                }
 
-                Section {
-                    Link("날씨 데이터: Open-Meteo.com (CC BY 4.0)", destination: URL(string: "https://open-meteo.com/")!)
-                        .font(.footnote)
-                }
             }
-            .navigationTitle("러닝 스탠바이")
-            .refreshable { await model.refreshAll() }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .refreshable { await model.refreshAll() }
+    }
+
+    // MARK: 조각
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 20, weight: .bold).width(.expanded))
+            .padding(.top, 28)
+    }
+
+    private func subTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 15, weight: .semibold).width(.expanded))
+            .padding(.top, 8)
+    }
+
+    /// 넓으면 좌우(HStack, 화면을 반으로 나눠 각 칸 가운데), 안 들어가면 위아래(VStack, 왼쪽 정렬)
+    private func sideBySide<L: View, R: View>(spacing: CGFloat = 24, @ViewBuilder _ left: () -> L,
+                                              @ViewBuilder right: () -> R) -> some View {
+        let l = left(), r = right()
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: spacing) {
+                l.frame(maxWidth: .infinity)
+                r.frame(maxWidth: .infinity)
+            }
+            VStack(alignment: .leading, spacing: 12) { l; r }
         }
     }
 
-    /// 스탠바이처럼 작은 위젯 두 개를 좌우로
-    private var standbyPreview: some View {
-        let palette: RunPalette = (useSample && sampleNight) ? .night : .day
-        let summary = RunSummary.make(runs: previewRuns, at: previewDate)
-        return HStack(spacing: 12) {
-            StatsView(summary: summary, date: previewDate, palette: palette,
-                      lastSync: useSample ? previewDate : model.lastSync)
-                .padding(14)
-                .aspectRatio(1, contentMode: .fit)
-                .background(palette.background, in: RoundedRectangle(cornerRadius: 22))
-            WeatherView(weather: previewWeather, date: previewDate,
-                        ranToday: summary.today != nil, palette: palette)
-                .padding(14)
-                .aspectRatio(1, contentMode: .fit)
-                .background(palette.background, in: RoundedRectangle(cornerRadius: 22))
+    /// 소제목 + 내용 한 묶음
+    private func group<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            subTitle(title)
+            content()
         }
-        .padding(12)
-        .background(Color.black)
     }
+
+    /// 위젯 한 장: 실제 크기, 둥근 모서리, 바탕색, 그림자
+    private func card<Content: View>(_ size: CGSize, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .frame(width: size.width, height: size.height)
+            .background(widgetBackground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(scheme == .light ? 0.18 : 0), radius: 7, y: 4)
+    }
+
+    private func stats(scale: CGFloat, palette: RunPalette? = nil) -> some View {
+        StatsView(summary: summary, date: date, palette: palette ?? homePalette, lastSync: model.lastSync)
+            .padding(RunPalette.widgetPadding * scale)
+            .environment(\.runScale, scale)
+    }
+
+    private func last(scale: CGFloat, palette: RunPalette? = nil) -> some View {
+        LastRunView(run: summary.lastRun, route: route, date: date, palette: palette ?? homePalette, lastSync: model.lastSync)
+            .padding(RunPalette.widgetPadding * scale)
+            .environment(\.runScale, scale)
+    }
+
+    /// 충전 중 가로로 눕힌 아이폰 18 프로(검은 프레임) 안의 스탠바이: 왼쪽 누적, 오른쪽 지난 러닝
+    private func standby(palette: RunPalette) -> some View {
+        let width: CGFloat = 342, height = width * 1206 / 2622
+        let side = height - 24
+        let scale = side / 170
+        return HStack(spacing: 12) {
+            stats(scale: scale, palette: palette).frame(width: side, height: side)
+            last(scale: scale, palette: palette).frame(width: side, height: side)
+        }
+        .frame(width: width, height: height)
+        .background(Color.black, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color(white: 0.2), lineWidth: 3))
+        .shadow(color: .black.opacity(0.18), radius: 7, y: 4)
+    }
+
 }
 
 #Preview {
